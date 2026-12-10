@@ -15,21 +15,22 @@ import subprocess
 import sys
 import zipfile
 
-
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from release_document_manifest import (
+    document_paths,
+    verify_directory as verify_release_document_directory,
+    verify_zip as verify_release_document_zip,
+    verify_zip_markdown,
+)
+
+
 BUILD = ROOT / "build" / "windows"
 STAGE = BUILD / "dist" / "LogicSpace"
 OUTPUT = ROOT / "dist" / "windows"
 VERSION = "3.1.0"
-RELEASE_DOCUMENTS = (
-    "LICENSE.md", "COMMERCIAL-LICENSE.md", "THIRD_PARTY_NOTICES.md",
-    "licenses/LGPL-3.0.txt", "licenses/GPL-3.0.txt",
-    "licenses/Apache-2.0.txt", "licenses/Python-3.12.txt",
-    "licenses/Qt-6.9.3-attributions.txt",
-    "licenses/Mesa-llvmpipe-attribution.txt",
-    "licenses/NSIS-zlib-license.txt",
-    "docs/qt-source-and-replacement-3.1.0.md",
-)
+RELEASE_DOCUMENTS = document_paths("windows")
 MICROSOFT_RUNTIME_NAMES = {"ucrtbase.dll", "concrt140.dll", "vccorlib140.dll"}
 MICROSOFT_RUNTIME_PREFIXES = ("api-ms-win-", "msvcp140", "vcruntime140", "vcamp140", "vcomp140")
 
@@ -108,11 +109,7 @@ def verify_stage(stage):
     bundled_runtime = [path for path in stage.rglob("*") if path.is_file() and is_microsoft_runtime(path)]
     if bundled_runtime:
         raise ValueError(f"Microsoft runtime DLLs must not be bundled: {bundled_runtime[0]}")
-    for name in RELEASE_DOCUMENTS:
-        bundled = stage / name
-        source = ROOT / name
-        if not source.is_file() or not bundled.is_file() or digest(source) != digest(bundled):
-            raise ValueError(f"Missing or modified release document: {name}")
+    verify_release_document_directory(stage, "windows", ROOT)
 
 
 def stage_release_documents(stage=STAGE):
@@ -181,6 +178,8 @@ def package():
             raise ValueError(f"Portable archive has a damaged member: {bad}")
         if "LogicSpace/LogicSpace.exe" not in archive.namelist():
             raise ValueError("Portable archive does not contain LogicSpace.exe")
+    verify_release_document_zip(portable, "windows", "LogicSpace", ROOT)
+    verify_zip_markdown(portable, "LogicSpace", RELEASE_DOCUMENTS)
 
     installer = OUTPUT / "LogicSpace-Setup.exe"
     template = (ROOT / "windows" / "LogicSpace.nsi.in").read_text(encoding="utf-8")

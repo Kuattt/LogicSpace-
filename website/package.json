@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "tsc -b && vite build && node scripts/postbuild.mjs",
+    "build": "tsc -b && vite build && node scripts/third-party-notices.mjs && node scripts/postbuild.mjs && node scripts/verify-production-notices.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc -b --pretty false",
-    "test": "vitest run && node --test scripts/postbuild-check.mjs",
+    "test": "vitest run && node --test scripts/postbuild-check.mjs scripts/third-party-notices-check.mjs",
     "test:browser": "node scripts/browser-smoke.mjs",
     "format:check": "prettier --check src scripts index.html package.json vite.config.ts tsconfig.json README.md",
     "format": "prettier --write src scripts index.html package.json vite.config.ts tsconfig.json README.md"
