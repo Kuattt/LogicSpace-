@@ -106,6 +106,13 @@ The `libssl-3-x64.dll` file imports the corresponding `libcrypto-3-x64.dll`.
 
 This confirms the intended dynamic dependency relationship with the Qt TLS backend. It does not independently prove that the DLLs were loaded during a particular application execution.
 
+The DLL PDB paths contain `openssl-3.5.9-export-6120718`. Their PE certificate
+metadata contains the subject `Oracle America, Inc.`. These are indicators
+present in the binaries, not proof of supplier or source provenance. The
+Authenticode signatures and certificate trust chains were not cryptographically
+verified. The evidence does not establish that Oracle, Git for Windows, Qt, or
+PySide6 supplied these DLLs.
+
 ### 5.2 Build context
 
 The CI log confirms installation of:
@@ -118,7 +125,7 @@ The following evidence was not available:
 
 - The exact wheel's complete file inventory or RECORD.
 - Proof that both suffixed DLLs were included in that wheel.
-- A PyInstaller staging inventory mapping source paths to bundled DLLs.
+- The PyInstaller `.toc` records or staging inventory mapping the DLL source paths to bundled destinations.
 - A separate OpenSSL binary package or Qt build artifact that can be matched to the DLL hashes.
 
 The available `Qt-sources-6.9.3.zip` does not contain the corresponding OpenSSL source archive.
@@ -132,6 +139,17 @@ The exact package that supplied `libcrypto-3-x64.dll` and `libssl-3-x64.dll` rem
 PySide6/Qt is a plausible origin, but the available evidence does not justify treating that as confirmed.
 
 The source correspondence and build configuration for these two DLLs remain unresolved.
+
+### 5.4 CI artifact retention and source paths
+
+For CI run `42653516291`, the build log confirms that PyInstaller created
+`Analysis-00.toc` and `COLLECT-00.toc`. The workflow uploaded only
+`dist/windows/*`; the `.toc` files and PyInstaller build directory were not
+included in the saved Actions artifact. The retained artifact and CI logs do
+not contain the source paths from which the two OpenSSL DLLs were collected.
+Therefore the exact source paths of these DLLs in that historical build cannot
+be recovered from the available run materials. A new build cannot establish
+the provenance of DLLs in the old run.
 
 ## 6. Current findings
 
