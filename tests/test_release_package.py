@@ -34,6 +34,10 @@ class ReleasePackageTests(unittest.TestCase):
 
     def make_repo(self, root):
         subprocess.run(["git", "init", "-q", root], check=True)
+        # These fixtures assert exact worktree bytes against Git blob bytes.
+        # Disable platform-specific CRLF conversion so the test means the same
+        # thing on Windows and POSIX runners.
+        subprocess.run(["git", "config", "core.autocrlf", "false"], cwd=root, check=True)
         for name in REQUIRED:
             path = Path(root) / name
             path.parent.mkdir(parents=True, exist_ok=True)

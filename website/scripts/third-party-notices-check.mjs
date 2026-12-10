@@ -44,7 +44,7 @@ async function fixture(t, {
     ['runtime-root', 'runtime-root', '1.0.0', packageLicense],
     ['runtime-transitive', 'runtime-transitive', '2.0.0', 'ISC'],
     ['dev-only', 'dev-only', '1.0.0', 'UNLICENSED'],
-    ...(productionPeer || optionalPeer
+    ...(productionPeer
       ? [['peer-only', 'peer-only', '3.0.0', 'MIT']]
       : []),
   ]) {
