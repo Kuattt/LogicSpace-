@@ -22,6 +22,7 @@ PREFIX = f"LogicSpace-{APP_VERSION}/"
 DIRECTORIES = {".github", "docs", "examples", "licenses", "resources", "tests"}
 WINDOWS_FILES = {"windows/LogicSpace.nsi.in", "windows/LogicSpace.spec",
                  "windows/README-BUILD.txt", "windows/build.py",
+                 "windows/provenance.py",
                  "windows/requirements-build.txt", "windows/package_qt_sources.py",
                  "windows/modify_qt_version_resource.py"}
 ROOT_NAMES = {".gitignore", ".gitattributes", "README.md", "CHANGELOG.md", "RELEASE_NOTES.md",
