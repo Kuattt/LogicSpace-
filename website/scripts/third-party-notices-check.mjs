@@ -125,6 +125,45 @@ test('includes an installed optional peer but ignores an absent optional peer', 
   assert.ok(installed.some(({ packagePath }) => packagePath === 'node_modules/peer-only'))
 })
 
+test('skips an optional peer absent from the lockfile and installation, but rejects a required peer', async (t) => {
+  const optionalRoot = await fixture(t, { optionalPeer: true })
+  const optionalLockPath = join(optionalRoot, 'package-lock.json')
+  const optionalLock = JSON.parse(await readFile(optionalLockPath, 'utf8'))
+  delete optionalLock.packages['node_modules/peer-only']
+  await writeFile(optionalLockPath, JSON.stringify(optionalLock))
+
+  const packages = await generateThirdPartyNotices({ root: optionalRoot })
+  assert.ok(!packages.some(({ packagePath }) => packagePath.endsWith('/peer-only')))
+
+  const requiredRoot = await fixture(t, { optionalPeer: true })
+  const requiredLockPath = join(requiredRoot, 'package-lock.json')
+  const requiredLock = JSON.parse(await readFile(requiredLockPath, 'utf8'))
+  delete requiredLock.packages['node_modules/peer-only']
+  delete requiredLock.packages['node_modules/runtime-root'].peerDependenciesMeta
+  await writeFile(requiredLockPath, JSON.stringify(requiredLock))
+
+  await assert.rejects(
+    generateThirdPartyNotices({ root: requiredRoot }),
+    /Runtime dependency peer-only from node_modules\/runtime-root is missing from package-lock\.json/,
+  )
+})
+
+test('rejects invalid metadata for an optional peer instead of treating it as absent', async (t) => {
+  for (const invalidMetadata of [null, false, 0, '', []]) {
+    const root = await fixture(t, { optionalPeer: true })
+    const lockPath = join(root, 'package-lock.json')
+    const lock = JSON.parse(await readFile(lockPath, 'utf8'))
+    lock.packages['node_modules/peer-only'] = invalidMetadata
+    await writeFile(lockPath, JSON.stringify(lock))
+
+    await assert.rejects(
+      generateThirdPartyNotices({ root }),
+      /Invalid package metadata for package-lock entry node_modules\/peer-only/,
+      `metadata ${JSON.stringify(invalidMetadata)} must not be treated as an absent package`,
+    )
+  }
+})
+
 test('production verification rejects stale entries and requires the real HTML link and file', async (t) => {
   const root = await fixture(t)
   await generateThirdPartyNotices({ root })

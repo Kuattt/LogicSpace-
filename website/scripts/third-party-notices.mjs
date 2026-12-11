@@ -4,14 +4,26 @@ import { pathToFileURL } from 'node:url'
 
 const SUPPORTED_LICENSES = new Set(['MIT', 'ISC'])
 
+class MissingLockPackageError extends Error {}
+
 function lockPackagePath(fromPath, dependency, packages) {
+  if (!packages || typeof packages !== 'object' || Array.isArray(packages)) {
+    throw new Error('Invalid package-lock packages metadata: expected an object')
+  }
   const segments = fromPath ? fromPath.split('/') : []
   for (let size = segments.length; size >= 0; size -= 1) {
     const base = segments.slice(0, size).join('/')
     const candidate = [base, 'node_modules', dependency].filter(Boolean).join('/')
-    if (packages[candidate]) return candidate
+    if (!Object.hasOwn(packages, candidate)) continue
+    const metadata = packages[candidate]
+    if (metadata === null || typeof metadata !== 'object' || Array.isArray(metadata)) {
+      throw new Error(`Invalid package metadata for package-lock entry ${candidate}: expected an object`)
+    }
+    return candidate
   }
-  throw new Error(`Runtime dependency ${dependency} from ${fromPath || 'root'} is missing or ambiguous in package-lock.json`)
+  throw new MissingLockPackageError(
+    `Runtime dependency ${dependency} from ${fromPath || 'root'} is missing from package-lock.json`,
+  )
 }
 
 export function runtimeClosure(lock, { installedPaths } = {}) {
@@ -27,7 +39,7 @@ export function runtimeClosure(lock, { installedPaths } = {}) {
       path = lockPackagePath(packagePath, dependency, packages)
     } catch (error) {
       const optional = packages[packagePath]?.peerDependenciesMeta?.[dependency]?.optional === true
-      if (edge === 'peer' && optional) return
+      if (error instanceof MissingLockPackageError && edge === 'optional-peer' && optional) return
       throw error
     }
     if (found.has(path)) return
