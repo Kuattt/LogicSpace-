@@ -267,6 +267,9 @@ function Footer({ language }: { language: Language }) {
             Changelog <ArrowUpRight size={13} />
           </External>
           <Link to="/about">{tr('About & licensing', 'О проекте и лицензировании')}</Link>
+          <a href="/THIRD_PARTY_NOTICES.txt">
+            {tr('Third-party notices', 'Уведомления о сторонних компонентах')}
+          </a>
         </div>
       </div>
       <div className="container footer-bottom">

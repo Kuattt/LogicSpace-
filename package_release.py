@@ -10,6 +10,12 @@ import subprocess
 import zipfile
 
 from version import APP_VERSION
+from release_document_manifest import (
+    current_commit,
+    committed_file_contents,
+    document_paths,
+    validate_markdown_references,
+)
 
 ROOT = Path(__file__).resolve().parent
 PREFIX = f"LogicSpace-{APP_VERSION}/"
@@ -26,13 +32,7 @@ SUFFIXES = {".py", ".sh", ".md", ".txt", ".json", ".sv", ".v", ".asm",
             ".bin", ".hex", ".png", ".svg", ".yml", ".yaml"}
 REQUIRED = {"README.md", "RELEASE_NOTES.md", "requirements.txt", "install.sh",
             "launch.sh", "main.py", "engine.py", "version.py",
-            "LICENSE.md", "COMMERCIAL-LICENSE.md", "THIRD_PARTY_NOTICES.md",
-            "licenses/LGPL-3.0.txt", "licenses/GPL-3.0.txt",
-            "licenses/Apache-2.0.txt", "licenses/Python-3.12.txt",
-            "licenses/Qt-6.9.3-attributions.txt",
-            "licenses/Mesa-llvmpipe-attribution.txt",
-            "licenses/NSIS-zlib-license.txt",
-            "docs/qt-source-and-replacement-3.1.0.md"} | WINDOWS_FILES
+            "release_document_manifest.py"} | set(document_paths("source")) | WINDOWS_FILES
 
 
 def release_files(root=ROOT):
@@ -62,11 +62,14 @@ def release_files(root=ROOT):
 
 
 def build_package(output, root=ROOT):
+    commit = current_commit(root)
     files = release_files(root)
+    contents = committed_file_contents(root, commit, files)
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     manifest = {"format": "logicspace-source-release", "version": APP_VERSION,
-                "files": {name: hashlib.sha256((root / name).read_bytes()).hexdigest()
+                "commit": commit,
+                "files": {name: hashlib.sha256(contents[name]).hexdigest()
                           for name in files}}
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED,
                          compresslevel=9) as archive:
@@ -76,7 +79,7 @@ def build_package(output, root=ROOT):
             info.compress_type = zipfile.ZIP_DEFLATED
             mode = 0o755 if name in ("install.sh", "launch.sh") else 0o644
             info.external_attr = (stat.S_IFREG | mode) << 16
-            archive.writestr(info, (root / name).read_bytes())
+            archive.writestr(info, contents[name])
         info = zipfile.ZipInfo(PREFIX + "release-manifest.json", date_time=(2026, 1, 1, 0, 0, 0))
         info.create_system = 3
         info.compress_type = zipfile.ZIP_DEFLATED
@@ -98,6 +101,9 @@ def verify_package(path):
         manifest = json.loads(archive.read(manifest_name))
         if manifest.get("format") != "logicspace-source-release" or manifest.get("version") != APP_VERSION:
             raise ValueError("Source ZIP has invalid release metadata")
+        commit = manifest.get("commit")
+        if not isinstance(commit, str) or len(commit) != 40 or any(c not in "0123456789abcdef" for c in commit):
+            raise ValueError("Source ZIP is missing a full Git commit SHA")
         if not REQUIRED.issubset(manifest.get("files", {})):
             raise ValueError("Source ZIP is missing required release or license documents")
         expected = {PREFIX + name for name in manifest["files"]} | {manifest_name}
@@ -107,6 +113,9 @@ def verify_package(path):
             info = archive.getinfo(PREFIX + name)
             if info.file_size > 8 * 1024 * 1024 or hashlib.sha256(archive.read(info)).hexdigest() != digest:
                 raise ValueError(f"Source ZIP has modified content: {name}")
+        markdown = {name: archive.read(PREFIX + name) for name in manifest["files"]
+                    if name.lower().endswith(".md")}
+        validate_markdown_references(markdown, set(manifest["files"]))
         return manifest
 
 
