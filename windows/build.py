@@ -160,6 +160,7 @@ def digest(path):
 def package():
     """Package a verified Windows stage; may run on Linux with native makensis."""
     compiler = find_makensis()
+    os.environ["LOGICSPACE_NSIS_COMPILER"] = str(compiler)
     from version import APP_VERSION
     if APP_VERSION != VERSION:
         raise RuntimeError("Installer version and application version disagree")
@@ -223,6 +224,19 @@ def package():
     for path in (installer, portable):
         print(f"{path}: {path.stat().st_size} bytes, SHA-256 {digest(path)}")
 
+    # Keep provenance outside the onedir stage so evidence does not alter the
+    # application payload or either distribution.  CI uploads this directory.
+    from windows.provenance import collect, finalize_evidence
+    work = BUILD / "work" / "LogicSpace"
+    evidence = OUTPUT / "provenance"
+    collect(
+        STAGE, evidence,
+        pip_report=os.environ.get("LOGICSPACE_PIP_INSTALL_REPORT"),
+        portable_zip=portable, installer_exe=installer,
+        toc_root=work, build_root=ROOT,
+    )
+    finalize_evidence(evidence)
+
 
 def build():
     require_windows_x64()
@@ -240,6 +254,15 @@ def build():
     removed = remove_microsoft_runtimes(STAGE)
     print(f"Removed {len(removed)} bundled Microsoft runtime DLLs; system VC++ runtime required")
     stage_release_documents(STAGE)
+    work = BUILD / "work" / "LogicSpace"
+    evidence = OUTPUT / "provenance"
+    if evidence.exists():
+        shutil.rmtree(evidence)
+    # Retain the TOCs and staged inventory even if NSIS packaging later fails.
+    from windows.provenance import collect
+    collect(STAGE, evidence,
+            pip_report=os.environ.get("LOGICSPACE_PIP_INSTALL_REPORT"),
+            toc_root=work, build_root=ROOT)
     package()
 
 
