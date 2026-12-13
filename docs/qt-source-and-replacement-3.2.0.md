@@ -8,28 +8,50 @@ it nor the application candidates are published by this document.
 
 ## Components observed in the Windows CI candidate
 
-The provenance artifact for [Windows run 49135901072](https://github.com/Kuattt/LogicSpace-/actions/runs/49135901072)
+The provenance artifact for [PR #6 Windows run 49139844421](https://github.com/Kuattt/LogicSpace-/actions/runs/49139844421)
 reports Qt 6.9.3, PySide6-Essentials 6.9.3, shiboken6 6.9.3, CPython 3.12.10
-x64 and PyInstaller 6.22.3. The package inventory contains these Qt libraries:
+x64 and PyInstaller 6.22.3. Its staged inventory contains the following
+Qt/PySide-related files. “Source candidate” names a version-pinned archive in
+the separate local source candidate ZIP; it is not a binary-to-source match.
 
-- `Qt6Core.dll`, `Qt6Gui.dll`, `Qt6Widgets.dll`, `Qt6Network.dll`,
-  `Qt6Svg.dll`;
-- platform plugins `qdirect2d.dll`, `qminimal.dll`, `qoffscreen.dll`,
-  `qwindows.dll`;
-- image-format plugins `qgif.dll`, `qicns.dll`, `qico.dll`, `qjpeg.dll`,
-  `qsvg.dll`, `qtga.dll`, `qtiff.dll`, `qwbmp.dll`, `qwebp.dll`;
-- generic `qtuiotouchplugin.dll`, SVG icon engine `qsvgicon.dll`,
-  network-information `qnetworklistmanager.dll`, Windows style
-  `qmodernwindowsstyle.dll`, and TLS plugins `qcertonlybackend.dll`,
-  `qopensslbackend.dll`, `qschannelbackend.dll`;
-- PySide6 extension modules and Shiboken runtime files, plus
-  `opengl32sw.dll`.
+| Distributed file(s) | Package recorded by installed `RECORD` | Qt component / source candidate | License evidence | Binary-to-source match |
+| --- | --- | --- | --- | --- |
+| `PySide6/Qt6Core.dll`, `Qt6Gui.dll`, `Qt6Widgets.dll`, `Qt6Network.dll` | `PySide6_Essentials` 6.9.3 | Qt Base 6.9.3 candidate | Wheel metadata: `LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`; applicable option per binary unresolved | No |
+| `PySide6/Qt6Svg.dll` | `PySide6_Essentials` 6.9.3 | Qt SVG 6.9.3 candidate | Same unresolved wheel expression; component-specific route not established | No |
+| `PySide6/QtCore.pyd`, `QtGui.pyd`, `QtWidgets.pyd`, `QtNetwork.pyd`, `pyside6.abi3.dll` | `PySide6_Essentials` 6.9.3 | Qt for Python `pyside-setup` 6.9.3 candidate | Same unresolved wheel expression | No |
+| `shiboken6/Shiboken.pyd`, `shiboken6.abi3.dll` | `shiboken6` 6.9.3 | Qt for Python `pyside-setup` 6.9.3 candidate | Wheel metadata: `LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`; applicable option unresolved | No |
+| `plugins/platforms/qwindows.dll`, `qminimal.dll`, `qoffscreen.dll`, `qdirect2d.dll` | `PySide6_Essentials` 6.9.3 | Qt Base 6.9.3 candidate | Component-specific Qt route not established from package metadata | No |
+| `plugins/imageformats/qgif.dll`, `qico.dll`, `qjpeg.dll` | `PySide6_Essentials` 6.9.3 | Qt Base 6.9.3 candidate | Component-specific Qt route not established | No |
+| `plugins/imageformats/qicns.dll`, `qtga.dll`, `qtiff.dll`, `qwbmp.dll`, `qwebp.dll` | `PySide6_Essentials` 6.9.3 | Qt Image Formats 6.9.3 candidate | Component-specific Qt/third-party terms not established | No |
+| `plugins/imageformats/qsvg.dll`, `plugins/iconengines/qsvgicon.dll` | `PySide6_Essentials` 6.9.3 | Qt SVG 6.9.3 candidate | Component-specific Qt route not established | No |
+| `plugins/generic/qtuiotouchplugin.dll`, `plugins/networkinformation/qnetworklistmanager.dll`, `plugins/styles/qmodernwindowsstyle.dll` | `PySide6_Essentials` 6.9.3 | Qt Base 6.9.3 candidate | Component-specific Qt route not established | No |
+| `plugins/tls/qcertonlybackend.dll`, `qopensslbackend.dll`, `qschannelbackend.dll` | `PySide6_Essentials` 6.9.3 | Qt Base 6.9.3 candidate | Component-specific Qt route not established; OpenSSL DLLs are separate MySQL MSI files, not wheel files | No |
+| `PySide6/opengl32sw.dll` | `PySide6_Essentials` 6.9.3 | Mesa 11.2.2 candidate; Qt attribution identifies Mesa/llvmpipe | Qt attribution lists MIT and Boost Software License 1.0 materials; exact binary/build mapping not established | No |
 
-The run retained PyInstaller Analysis, COLLECT, EXE, PKG and PYZ TOCs. The
-package inventory and installed package RECORD provide file-level mappings
-where exact matches were found. These records establish the observed package
-versions and file mapping; they do not select a license alternative or prove
-that all Qt binaries were built from the source archive below.
+The source and staging paths for these package-record matches are in the
+preserved provenance artifact; the pip report records the PyPI source and a
+reported wheel archive hash, but the wheel bytes were not retained for an
+independent archive-hash check. The report establishes the installed package
+file matches, not that the source candidate ZIP produced those binaries.
+
+The source candidate ZIP passed ZIP and pinned-member hash checks. It contains
+Qt Base, Qt Image Formats, Qt SVG, PySide `pyside-setup`, and Mesa archives.
+It does not contain the corresponding MySQL MSI package records, OpenSSL
+3.5.9 source/build records, Qt/PySide binary build configurations, applied
+patch manifests, or a build-specific SBOM. Thus it is not labelled
+“Corresponding Source.”
+
+## Code-level plugin-use observations
+
+Static inspection finds direct application use of QtCore, QtGui and
+QtWidgets. The Windows platform plugin `qwindows.dll` is required for the
+normal GUI; CI launches with `QT_QPA_PLATFORM=offscreen`, which explains the
+test environment's use of `qoffscreen.dll`. The application sets the built-in
+`Fusion` style. No direct `PySide6.QtNetwork`/`QSslSocket` or `PySide6.QtSvg`
+imports were found; the update check uses Python `urllib`, and the app icon is
+PNG. PyInstaller nevertheless collected QtNetwork, SVG, image, style and TLS
+plugins. Static search does not prove a plugin is never loaded dynamically;
+none is removed by this audit.
 
 ## Licensing status and notices
 
@@ -43,7 +65,9 @@ exact modules and third-party material must be reviewed individually.
 
 The repository includes LGPL-3.0 and GPL-3.0 texts, Qt 6.9.3 attribution
 material and third-party notices. It currently does not include a GPL-2.0
-license text. The candidate Windows package includes the common documents
+license text. If the GPL-2.0 alternative is selected for any distributed
+component, obtain and include the applicable full text and any component
+exceptions/notices from the authoritative upstream package. The candidate Windows package includes the common documents
 listed by `release_document_manifest.py`; the GitHub Actions source and
 Windows candidate artifacts passed their respective manifest/build checks.
 This does not determine which license terms apply or certify completeness of
@@ -75,6 +99,55 @@ for every Qt/PySide DLL, extension module, plugin, patch or compile option in
 the Windows candidate. It is not included in the installer or portable ZIP.
 It should only accompany a future public release as a separate asset after
 review of source correspondence and the applicable licensing route.
+
+## Evidence still needed from upstream
+
+Request or preserve the following before treating the candidate source set as
+complete distribution material:
+
+- **Qt / Qt for Python:** an SPDX SBOM or equivalent for the exact Windows
+  Qt 6.9.3 and PySide6 6.9.3 binaries, including per-file/module/plugin
+  license, source repository revision, checksums and third-party components;
+  the actual wheel files and their SHA-256/RECORD; source commit identifiers,
+  patches and build/configuration records for the released binaries; and all
+  applicable component license and attribution texts.
+- **MySQL / OpenSSL:** the exact MSI component inventory and OpenSSL notices
+  for the bundled 3.5.9 DLLs, plus OpenSSL source revision/archive, patches,
+  build flags and compiler/toolchain records if maintained by the upstream
+  producer. The current MSI notice observed in the prior audit referred to
+  OpenSSL 3.0, so it must not be treated as a version-specific notice for
+  these 3.5.9 files without clarification.
+- **License texts:** confirm the license option applicable to every shipped
+  Qt/PySide component. If a GPL-2.0 route is selected, obtain the full
+  applicable GPL-2.0 text and any Qt/PySide exceptions/notices; this repository
+  currently has LGPL-3.0 and GPL-3.0 texts but no GPL-2.0 text.
+- **Replacement evidence:** a recipient-style test that replaces a Qt library
+  with a functionally modified, compatible build, relinks/runs the app using
+  the provided instructions, and records any platform installation
+  information required by the selected license route.
+
+These are evidence requests for technical and specialist review; they do not
+select a license path or establish compliance.
+
+## Qt OpenSSL and Windows Schannel option
+
+In the PR #6 candidate TOCs, `qopensslbackend.dll` comes from the PySide6
+wheel, while `libcrypto-3-x64.dll` and `libssl-3-x64.dll` came from the MySQL
+installation on the runner. This distinguishes the Qt plugin from its
+separately packaged OpenSSL runtime libraries. The candidate also contains
+`qschannelbackend.dll`.
+
+Qt documents that a Windows application may ship the Schannel backend without
+the Qt OpenSSL backend and its external OpenSSL DLLs when the extra OpenSSL
+features are not needed. LogicSpace currently has no direct QtNetwork TLS use
+identified by source search, but that observation is not a functional
+compatibility test. Do not remove binaries or change backend selection until
+a Windows test exercises the intended Qt TLS behavior, verifies the active
+backend and HTTPS operation, and checks that no LogicSpace feature depends on
+the OpenSSL-only behavior. Python `urllib` updater traffic is a separate
+runtime path and must also be tested independently.
+
+See [Qt TLS backend packaging guidance](https://doc.qt.io/qt-6/ssl.html).
 
 ## Replacement test limits
 

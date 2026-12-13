@@ -120,17 +120,19 @@ class ReleasePackageTests(unittest.TestCase):
         self.assertIn("licenses/NSIS-zlib-license.txt", windows)
         self.assertIn("licenses/NSIS-zlib-license.txt", source)
 
-    def test_third_party_notice_records_mysql_msi_and_openssl_uncertainty(self):
+    def test_third_party_notice_records_ci_mysql_origin_and_openssl_uncertainty(self):
         root = Path(__file__).resolve().parents[1]
         text = (root / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
         for evidence in (
-            "mysql-8.4.13-winx64.msi",
+            "C:\\Program Files\\MySQL\\MySQL Server 8.4\\bin\\libcrypto-3-x64.dll",
+            "MySQL 8.4.13.0",
             "5d568c5d6525a0297c20ea3293ec221973413026ed763503237b953d5de77c37",
-            "BCA43417C3B485DD128EC6D4B7B3B788A8D3785C",
+            "49139844421",
             "OpenSSL 3.5.9",
             "d51f2b081e5ac0f94c2bf15650a6b55cf48da1de8c313c9f90003d9ed08ccc9e",
             "a2cb46897a5365a740c8f898bf1b9119ba23f01807ad0ba1efb69a9997b43ba0",
             "exact OpenSSL source commit, patches and build configuration remain unknown",
+            "pending a successful Windows run",
             "specialist review",
         ):
             with self.subTest(evidence=evidence):

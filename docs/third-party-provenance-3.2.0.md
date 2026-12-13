@@ -62,23 +62,34 @@ The Windows CI stage contains:
 | `libcrypto-3-x64.dll` | `d51f2b081e5ac0f94c2bf15650a6b55cf48da1de8c313c9f90003d9ed08ccc9e` | Source-to-stage hash match | **UNKNOWN** |
 | `libssl-3-x64.dll` | `a2cb46897a5365a740c8f898bf1b9119ba23f01807ad0ba1efb69a9997b43ba0` | Source-to-stage hash match | **UNKNOWN** |
 
-The source paths in the preserved evidence are privacy-redacted external-path
-identifiers. For both files the inventory records no unique installed
-distribution RECORD match; package name, version, source, reported archive
-hash and verified wheel hash are `UNKNOWN`. The PyInstaller TOCs associate the
-source-path identifiers with the staged DLL destinations, and CI records
-matching source and staged hashes. This proves byte identity between the
-observed source and staged file during that build; it does not identify the
-package that supplied the source file.
+For [PR #6 Windows run 49139844421](https://github.com/Kuattt/LogicSpace-/actions/runs/49139844421),
+the preserved raw PyInstaller `Analysis-00.toc` and `COLLECT-00.toc` give the
+source paths explicitly as:
 
-Both DLL hashes match files extracted from the historical MySQL Community
-Server 8.4.13 x64 MSI used in the 3.1.0 provenance investigation. The MSI had
-SHA-256 `5d568c5d6525a0297c20ea3293ec221973413026ed763503237b953d5de77c37` and
-the recorded MySQL Release Engineering GPG fingerprint was
-`BCA43417C3B485DD128EC6D4B7B3B788A8D3785C`. That historical match is evidence
-about the 3.1.0 DLL bytes; it does **not** prove that the 3.2.0 runner obtained
-its copies from that MSI, MySQL, Qt, PySide6, Oracle, or any other particular
-source.
+`C:\Program Files\MySQL\MySQL Server 8.4\bin\libcrypto-3-x64.dll`
+
+`C:\Program Files\MySQL\MySQL Server 8.4\bin\libssl-3-x64.dll`
+
+The TOCs and provenance records match the source and staged hashes listed
+above. The package lookup is `UNKNOWN` because the files do not belong to a
+Python installed-distribution `RECORD`; that field is not evidence that the
+external package is unknown.
+
+The run log records hosted image `windows-2022`, version `20261207.389.1`.
+Its [versioned software inventory](https://github.com/actions/runner-images/blob/win22/20261207.389/images/windows/Windows2022-Readme.md)
+lists MySQL 8.4.13.0. The LogicSpace workflow does not install MySQL. The
+runner image's [MySQL installer script](https://github.com/actions/runner-images/blob/win22/20261207.389/images/windows/scripts/build/Install-MysqlCli.ps1)
+resolves the current 8.4 patch version while building the image, downloads
+the corresponding MSI from `cdn.mysql.com`, verifies the expected Oracle
+publisher subject, and adds the MySQL `bin` directory to the machine PATH.
+That image-build script does not pin an MSI SHA-256. The exact DLL hashes also
+match files extracted in the earlier audit from MySQL Community Server
+8.4.13 x64 MSI SHA-256
+`5d568c5d6525a0297c20ea3293ec221973413026ed763503237b953d5de77c37`. Taken
+together, the source path, image inventory, official image build script and
+exact DLL-to-MSI file hashes strongly identify the runner's preinstalled
+MySQL 8.4.13 MSI payload as the source. A per-image retained MSI hash was not
+available for this run.
 
 Binary strings identify OpenSSL 3.5.9. `qopensslbackend.dll` dynamically
 resolves the OpenSSL DLL names, and `libssl-3-x64.dll` imports
@@ -86,8 +97,9 @@ resolves the OpenSSL DLL names, and `libssl-3-x64.dll` imports
 `openssl-3.5.9-export-6120718`; PE certificate metadata identifies the
 subject `Oracle America, Inc.`. These are binary metadata observations, not
 proof of supplier, origin package, verified source correspondence, or legal
-rights. The precise source package, OpenSSL source commit, patches, build
-configuration and source archive correspondence remain **UNKNOWN**.
+rights. The precise OpenSSL source commit, patches, build configuration and
+binary-to-source correspondence remain **UNKNOWN**. PE signer metadata does
+not establish the OpenSSL source producer or code origin.
 
 The official OpenSSL project states that OpenSSL 3.0 and later use Apache
 License 2.0 ([license information](https://www.openssl-library.org/source/license/)).
@@ -96,11 +108,19 @@ and source build details, nor does this report determine whether the notices
 and materials currently assembled are sufficient for distribution. A
 specialist should review the exact binary provenance and required notices.
 
-Before distributing these DLLs, the release record should identify the actual
-runner source package/path and its verified package identity, preserve the
-applicable OpenSSL license and component attribution/NOTICE text, and retain
-the corresponding source release, patches and build configuration when they
-can be established. The historical MySQL MSI `F.LICENSE` notice refers to
+The PR #6 implementation now adds a separate acquisition step for a fixed
+MySQL 8.4.13 x64 MSI URL and expected SHA-256, verifies its Authenticode status
+and publisher, extracts it administratively, verifies both DLL hashes, and
+records the source URL, MSI hash and extraction paths. It puts the verified
+DLLs first on the PyInstaller search path and checks TOC source paths. This
+new acquisition flow has not yet been exercised by a Windows run; do not
+describe it as validated until that CI job succeeds. It avoids depending on
+the runner's ambient MySQL installation for future builds.
+
+Before distributing these DLLs, retain the run-specific acquisition record,
+preserve the applicable OpenSSL license and component attribution/NOTICE text,
+and obtain corresponding source release, patches and build configuration from
+the upstream package producer if available. The historical MySQL MSI `F.LICENSE` notice refers to
 OpenSSL 3.0 while these binary strings identify 3.5.9; do not reuse that
 version-specific notice as if the mismatch were resolved. Apache License 2.0
 redistribution conditions include supplying the license text and retaining

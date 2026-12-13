@@ -6,6 +6,7 @@ NSIS 3 (makensis) installed. No source checkout is modified by install.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 from pathlib import Path
 import platform
@@ -25,6 +26,7 @@ from release_document_manifest import (
     verify_zip_markdown,
 )
 from version import APP_VERSION
+from windows.mysql_openssl import validate_acquisition_record, verify_provenance_sources
 
 
 BUILD = ROOT / "build" / "windows"
@@ -32,6 +34,8 @@ STAGE = BUILD / "dist" / "LogicSpace"
 OUTPUT = ROOT / "dist" / "windows"
 VERSION = APP_VERSION
 RELEASE_DOCUMENTS = document_paths("windows")
+MYSQL_OPENSSL_ROOT = BUILD / "dependencies" / "mysql-openssl"
+MYSQL_OPENSSL_RECORD_ROOT = None
 MICROSOFT_RUNTIME_NAMES = {"ucrtbase.dll", "concrt140.dll", "vccorlib140.dll"}
 MICROSOFT_RUNTIME_PREFIXES = ("api-ms-win-", "msvcp140", "vcruntime140", "vcamp140", "vcomp140")
 
@@ -159,6 +163,24 @@ def digest(path):
     return result.hexdigest()
 
 
+def attach_mysql_openssl_evidence(evidence):
+    """Keep the pinned MSI acquisition record beside, never inside, the payload."""
+    if MYSQL_OPENSSL_RECORD_ROOT is None:
+        return
+    record = validate_acquisition_record(MYSQL_OPENSSL_RECORD_ROOT)
+    provenance_path = Path(evidence) / "dll-provenance.json"
+    provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
+    verify_provenance_sources(provenance)
+    destination = Path(evidence) / "mysql-openssl-acquisition.json"
+    shutil.copyfile(MYSQL_OPENSSL_RECORD_ROOT / "acquisition.json", destination)
+    try:
+        destination.resolve().relative_to(Path(STAGE).resolve())
+    except ValueError:
+        pass
+    else:
+        raise ValueError("MySQL acquisition evidence must remain outside the application stage")
+
+
 def package():
     """Package a verified Windows stage; may run on Linux with native makensis."""
     compiler = find_makensis()
@@ -234,11 +256,16 @@ def package():
         portable_zip=portable, installer_exe=installer,
         toc_root=work, build_root=ROOT,
     )
+    attach_mysql_openssl_evidence(evidence)
     finalize_evidence(evidence)
 
 
 def build():
     require_windows_x64()
+    global MYSQL_OPENSSL_RECORD_ROOT
+    MYSQL_OPENSSL_RECORD_ROOT = MYSQL_OPENSSL_ROOT.resolve()
+    validate_acquisition_record(MYSQL_OPENSSL_RECORD_ROOT)
+    os.environ["PATH"] = str(MYSQL_OPENSSL_RECORD_ROOT / "bin") + os.pathsep + os.environ.get("PATH", "")
     sys.path.insert(0, str(ROOT))
     import PySide6
     import PyInstaller
@@ -262,6 +289,7 @@ def build():
     collect(STAGE, evidence,
             pip_report=os.environ.get("LOGICSPACE_PIP_INSTALL_REPORT"),
             toc_root=work, build_root=ROOT)
+    attach_mysql_openssl_evidence(evidence)
     package()
 
 
