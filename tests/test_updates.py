@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".deps"))
 
 from PySide6.QtWidgets import QApplication, QLabel
 
+from version import APP_VERSION
 from update_model import (AUTO_INSTALL_SUPPORTED, Release, UpdateSettings, Version,
                           fetch_release, find_update, parse_release, update_destination)
 from update_view import UpdateDialog, UpdateSettingsDialog
@@ -67,14 +68,19 @@ class VersionTests(unittest.TestCase):
                                opener=lambda *_args, **_kwargs: Response({"body": "x" * 300000}))
 
     def test_find_update_and_no_auto_install(self):
-        new = parse_release(release("v3.2.0"))
-        self.assertEqual(find_update(fetch=lambda **_: new).tag, "v3.2.0")
-        self.assertIsNone(find_update(current="3.2.0", fetch=lambda **_: new))
+        current = parse_release(release(APP_VERSION))
+        newer = parse_release(release("v3.2.1"))
+        older = parse_release(release("v3.1.0"))
+
+        self.assertIsNone(find_update(fetch=lambda **_: current))
+        self.assertEqual(find_update(fetch=lambda **_: newer).tag, "v3.2.1")
+        self.assertIsNone(find_update(fetch=lambda **_: older))
+
         beta = parse_release(release("v3.3.0-beta.1", prerelease=True))
         self.assertIsNone(find_update(fetch=lambda **_: beta))
         self.assertFalse(AUTO_INSTALL_SUPPORTED)
-        self.assertEqual(update_destination(new), new.url)
-        forged = Release(new.version, new.tag, "https://example.com/download", new.notes, False)
+        self.assertEqual(update_destination(newer), newer.url)
+        forged = Release(newer.version, newer.tag, "https://example.com/download", newer.notes, False)
         self.assertRaises(ValueError, update_destination, forged)
 
 
