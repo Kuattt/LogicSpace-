@@ -76,7 +76,10 @@ retrieved from the official CPython 3.12 branch. The CPython OpenSSL 3.0.16
 binary package is identified by hash in the historical 3.1.0 audit. The
 3.2.0 PR #6 candidate's OpenSSL 3.5.9 DLL source paths point to the hosted
 runner's MySQL 8.4.13 installation and match files from the historical MSI;
-the per-run MSI hash was not retained. Exact OpenSSL source/build
+the per-run MSI hash was not retained. The pinned acquisition step in CI run
+49144953961 reported successful MSI hash, Authenticode/publisher, extraction
+and DLL hash checks, but the workflow then failed before uploading its
+acquisition record or building distributions. Exact OpenSSL source/build
 correspondence, the selected Qt/PySide licensing route and a complete final
 binary-to-license mapping remain unresolved. See
 [`docs/third-party-provenance-3.2.0.md`](docs/third-party-provenance-3.2.0.md).

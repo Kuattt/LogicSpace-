@@ -50,7 +50,6 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $work = Join-Path $PWD 'build/windows/dependencies/mysql-openssl'
           & ./windows/acquire_mysql_openssl.ps1 -WorkRoot $work
-          if ($LASTEXITCODE -ne 0) { throw 'Pinned MySQL MSI acquisition failed' }
       - name: Build portable ZIP and installer
         run: python windows/build.py
         env:

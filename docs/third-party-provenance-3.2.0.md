@@ -108,14 +108,19 @@ and source build details, nor does this report determine whether the notices
 and materials currently assembled are sufficient for distribution. A
 specialist should review the exact binary provenance and required notices.
 
-The PR #6 implementation now adds a separate acquisition step for a fixed
+The PR #6 implementation adds a separate acquisition step for a fixed
 MySQL 8.4.13 x64 MSI URL and expected SHA-256, verifies its Authenticode status
 and publisher, extracts it administratively, verifies both DLL hashes, and
 records the source URL, MSI hash and extraction paths. It puts the verified
-DLLs first on the PyInstaller search path and checks TOC source paths. This
-new acquisition flow has not yet been exercised by a Windows run; do not
-describe it as validated until that CI job succeeds. It avoids depending on
-the runner's ambient MySQL installation for future builds.
+DLLs first on the PyInstaller search path and checks TOC source paths. In
+Windows run `49144953961`, the acquisition script printed that all pinned MSI,
+signature/publisher, extraction and DLL hash checks succeeded. The workflow
+then failed because its wrapper treated an unset PowerShell `$LASTEXITCODE` as
+a failure; it skipped packaging and artifact upload, so the generated
+acquisition record was not retained. The acquisition checks were exercised,
+but package use and provenance attachment still require a successful Windows
+build. The fixed MSI flow avoids depending on the runner's ambient MySQL
+installation for future builds.
 
 Before distributing these DLLs, retain the run-specific acquisition record,
 preserve the applicable OpenSSL license and component attribution/NOTICE text,

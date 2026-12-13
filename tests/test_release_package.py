@@ -64,6 +64,8 @@ class ReleasePackageTests(unittest.TestCase):
                 self.assertIn(PREFIX + "launch.sh", archive.namelist())
                 self.assertIn(PREFIX + "windows/build.py", archive.namelist())
                 self.assertIn(PREFIX + "windows/provenance.py", archive.namelist())
+                self.assertIn(PREFIX + "windows/mysql_openssl.py", archive.namelist())
+                self.assertIn(PREFIX + "windows/acquire_mysql_openssl.ps1", archive.namelist())
                 for name in ("LICENSE.md", "COMMERCIAL-LICENSE.md", "THIRD_PARTY_NOTICES.md",
                              "licenses/LGPL-3.0.txt", "licenses/GPL-3.0.txt",
                              "licenses/Apache-2.0.txt", "licenses/Python-3.12.txt",
@@ -132,7 +134,8 @@ class ReleasePackageTests(unittest.TestCase):
             "d51f2b081e5ac0f94c2bf15650a6b55cf48da1de8c313c9f90003d9ed08ccc9e",
             "a2cb46897a5365a740c8f898bf1b9119ba23f01807ad0ba1efb69a9997b43ba0",
             "exact OpenSSL source commit, patches and build configuration remain unknown",
-            "pending a successful Windows run",
+            "49144953961",
+            "failed before uploading its",
             "specialist review",
         ):
             with self.subTest(evidence=evidence):
