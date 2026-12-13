@@ -69,6 +69,22 @@ class MysqlOpenSslAcquisitionTests(unittest.TestCase):
         result = self.validate()
         self.assertEqual(result["package"]["version"], MYSQL_VERSION)
 
+    def test_msi_admin_layout_is_recorded_without_assuming_installed_path(self):
+        name = next(iter(OPENSSL_DLL_SHA256))
+        relative = f"payload/MySQL Server 8.4/bin/{name}"
+        source = self.root / relative
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_bytes(self.dll_bytes[name])
+        self.record["extraction"]["files"][name]["source_relative_path"] = relative
+        result = self.validate()
+        self.assertEqual(result["extraction"]["files"][name]["source_relative_path"], relative)
+
+    def test_source_path_outside_extracted_payload_fails(self):
+        name = next(iter(OPENSSL_DLL_SHA256))
+        self.record["extraction"]["files"][name]["source_relative_path"] = f"bin/{name}"
+        with self.assertRaisesRegex(ValueError, "outside the pinned MSI payload"):
+            self.validate()
+
     def test_msi_digest_mismatch_fails(self):
         self.record["package"]["sha256"] = "0" * 64
         with self.assertRaisesRegex(ValueError, "package field 'sha256'"):

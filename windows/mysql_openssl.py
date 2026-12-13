@@ -105,10 +105,14 @@ def validate_acquisition_record(
             raise ValueError(f"MySQL extraction record contains a malformed hash for {name}")
         source = _inside(root, item.get("source_relative_path"))
         build_input = _inside(root, item.get("build_input_relative_path"))
-        source_relative = _safe_relative(item.get("source_relative_path")).as_posix()
-        expected_source_suffix = f"/Program Files/MySQL/MySQL Server 8.4/bin/{name}"
-        if not source_relative.endswith(expected_source_suffix):
-            raise ValueError(f"Extracted source path is not from the pinned MySQL bin directory: {name}")
+        source_relative = _safe_relative(item.get("source_relative_path"))
+        # MSI administrative extraction may lay out files differently from an
+        # installed machine path. The exact relative path is retained in the
+        # record; establish provenance by requiring it to remain inside the
+        # fresh payload extraction and by verifying the fixed DLL digest.
+        if (not source_relative.parts or source_relative.parts[0].casefold() != "payload"
+                or source_relative.name.casefold() != name.casefold()):
+            raise ValueError(f"Extracted source path is outside the pinned MSI payload: {name}")
         if not source.is_file() or sha256_file(source) != expected_hash:
             raise ValueError(f"Extracted MySQL DLL is missing or has the wrong hash: {name}")
         if item.get("size") != source.stat().st_size:
