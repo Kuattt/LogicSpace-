@@ -198,6 +198,12 @@ class ReleasePackageTests(unittest.TestCase):
         validate_markdown_references({"README.md": b"[link](https://doc.qt.io:443/page)"},
                                      {"README.md"})
 
+    def test_official_mysql_cdn_source_link_is_approved(self):
+        validate_markdown_references(
+            {"THIRD_PARTY_NOTICES.md": b"[MSI](https://cdn.mysql.com/Downloads/MySQL-8.4/package.msi)"},
+            {"THIRD_PARTY_NOTICES.md"},
+        )
+
     def test_malformed_inline_link_is_not_silently_skipped(self):
         with self.assertRaisesRegex(ValueError, "Malformed Markdown link"):
             validate_markdown_references({"README.md": b"[link](docs/file.md"}, {"README.md"})

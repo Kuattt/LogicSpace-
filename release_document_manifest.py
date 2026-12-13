@@ -52,6 +52,7 @@ APPROVED_EXTERNAL_HOSTS = frozenset({
     "docs.python.org",
     "download.qt.io",
     "dev.mysql.com",
+    "cdn.mysql.com",
     "github.com",
     "learn.microsoft.com",
     "logicspace.pages.dev",
