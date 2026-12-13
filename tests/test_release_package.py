@@ -253,6 +253,14 @@ class ReleasePackageTests(unittest.TestCase):
     def test_explicit_external_markdown_urls_are_allowed(self):
         validate_markdown_references({"README.md": b"[manual](https://doc.qt.io/qt-6/)"},
                                      {"README.md"})
+        validate_markdown_references(
+            {"THIRD_PARTY_NOTICES.md": b"[OpenSSL license](https://www.openssl-library.org/source/license/)"},
+            {"THIRD_PARTY_NOTICES.md"},
+        )
+        validate_markdown_references(
+            {"THIRD_PARTY_NOTICES.md": b"[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)"},
+            {"THIRD_PARTY_NOTICES.md"},
+        )
 
     def test_unapproved_external_markdown_host_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "Unapproved external Markdown host"):

@@ -1,58 +1,157 @@
 # Third-Party Binary Provenance — LogicSpace 3.2.0 preparation
 
-**Status:** Release-preparation record; not a legal opinion or compliance
-certification. No LogicSpace 3.2.0 binary artifact has been built or published
-as of this document's preparation.
+**Status:** Technical release-preparation record, not a legal opinion or
+compliance certification. The CI candidates described here were built from
+main commit `69bbaa02aead439089614f95b6b0a85ff3820a96`. They are GitHub Actions
+artifacts, not public GitHub Release assets. No `v3.2.0` tag or public release
+is represented by this record. A fresh build from the eventual release commit
+must be checked before distribution.
 
-## Confirmed historical binary evidence
+## CI candidate records
 
-The two Qt TLS OpenSSL DLLs in the verified LogicSpace 3.1.0 Windows portable
-release were traced to the Windows x64 MySQL Community Server 8.4.13 MSI
-package. The MSI itself is not part of the LogicSpace distribution.
-See the official [MySQL 8.4.13 release notes](https://dev.mysql.com/doc/relnotes/mysql/8.4/en/news-8-4-13.html)
-and [Windows MSI signature-checking instructions](https://dev.mysql.com/doc/refman/8.4/en/checking-gpg-signature-windows.html).
+| Candidate | Workflow run | Evidence |
+| --- | --- | --- |
+| Windows x64 | [Run 49135901072](https://github.com/Kuattt/LogicSpace-/actions/runs/49135901072) | Windows Server 2022 build, tests, portable ZIP and installer validation succeeded. The separately uploaded provenance artifact records the build commit, artifact hashes, package inventory, TOCs and DLL evidence. |
+| Ubuntu/Linux source and Website | [Run 49135900959](https://github.com/Kuattt/LogicSpace-/actions/runs/49135900959) | Ubuntu tests and Linux source ZIP build, plus website tests, production build and notices verification, succeeded. |
 
-| Item | Evidence |
-| --- | --- |
-| MySQL installer | `mysql-8.4.13-winx64.msi` |
-| MSI SHA-256 | `5d568c5d6525a0297c20ea3293ec221973413026ed763503237b953d5de77c37` |
-| MySQL Release Engineering GPG fingerprint | `BCA43417C3B485DD128EC6D4B7B3B788A8D3785C` |
-| `libcrypto-3-x64.dll` SHA-256 | `d51f2b081e5ac0f94c2bf15650a6b55cf48da1de8c313c9f90003d9ed08ccc9e` |
-| `libssl-3-x64.dll` SHA-256 | `a2cb46897a5365a740c8f898bf1b9119ba23f01807ad0ba1efb69a9997b43ba0` |
-| Binary version evidence | Strings identify OpenSSL 3.5.9; the PDB path contains `openssl-3.5.9-export-6120718`. |
-| Binary relationship | `qopensslbackend.dll` dynamically resolves symbols from these DLL names; `libssl-3-x64.dll` imports `libcrypto-3-x64.dll`. |
+The Linux source ZIP available for local inspection is
+`LogicSpace-3.2.0-source.zip`, SHA-256
+`6d2548da757933a96f7c848c75c7cd23704e8cd6b18d99ab17d4bd6461f0146f`.
+Its manifest records LogicSpace 3.2.0 and commit
+`69bbaa02aead439089614f95b6b0a85ff3820a96`; its 175 listed files were
+verified against the archive. This file hash is the locally inspected source
+ZIP, not the outer GitHub Actions artifact digest.
 
-The MSI's embedded CAB member hashes match the two release DLLs. The MSI
-signature was verified against the fingerprint above. This establishes the
-binary package source for those specific 3.1.0 DLL hashes; it does not establish
-that the MSI was built from a particular OpenSSL source tree or that a later
-LogicSpace build will contain the same files.
+The Windows provenance record reports these candidate payloads:
 
-## OpenSSL source and build information still unknown
+| File | Size | SHA-256 |
+| --- | ---: | --- |
+| `LogicSpace-Setup.exe` | 39,576,402 bytes | `fd1f6107746007e6bd76b0b48e958778aafa0436b8035fd99d5ad248ba274112` |
+| `LogicSpace-Windows-x64.zip` | 39,401,243 bytes | `fc814ca2558448df4062d0930960f66545127d999c17a37872d9197bb8f71222` |
 
-The binary version is identified as OpenSSL 3.5.9. The exact OpenSSL source
-commit, downstream patches, compiler/toolchain, build options and configuration
-are **UNKNOWN**. The PDB path and PE certificate subject are metadata clues,
-not proof of source correspondence or supplier identity. No conclusion that
-Oracle, Git for Windows, Qt or PySide6 supplied these DLLs is made here.
+Those hashes are recorded by the successful Windows CI run and its provenance
+artifact. The run's distributable bundle is a separate outer Actions artifact;
+its API digest is `sha256:426ef7a33daa28b799d5de00ade7182eb915dd0ee618fe65aefa838d50d3638f`.
+The nested portable ZIP, installer, and outer artifact are distinct files with
+distinct hashes. A local download of the Windows distribution artifact was
+not available for independent re-hashing during this preparation.
 
-The MySQL MSI's extracted `F.LICENSE` contains Apache License 2.0 text and an
-OpenSSL notice, but its OpenSSL component section describes OpenSSL 3.0 while
-the DLL strings identify 3.5.9. The [official OpenSSL license information](https://openssl-library.org/source/license/index.html)
-states that OpenSSL 3.0 and later releases use Apache License 2.0. The exact
-notice material and terms applicable to redistribution of these particular
-DLLs still require specialist review. The repository copy of Apache 2.0 text
-is [`../licenses/Apache-2.0.txt`](../licenses/Apache-2.0.txt); this copy alone
-does not establish that every notice obligation has been met.
+## Windows build and Qt inventory
 
-## Required evidence for 3.2.0
+The Windows provenance artifact for run `49135901072` records CPython
+3.12.10 x64, PySide6-Essentials 6.9.3, shiboken6 6.9.3, Qt runtime 6.9.3,
+PyInstaller 6.22.3 and NSIS 3.10. Five PyInstaller TOCs—Analysis, COLLECT,
+EXE, PKG and PYZ—were preserved and parsed. The stage inventory contains
+211 files. The provenance report records 34 DLL source-to-stage SHA-256
+matches and successful Authenticode chain verification for those files;
+installer hash and installed payload verification also succeeded.
 
-For a future Windows 3.2.0 candidate, retain the actual runner package
-inventory and installer identity, package digest and signature verification
-record, source-to-stage DLL paths and SHA-256 values, final archive hashes, and
-the notices shipped with the artifact. Compare the new DLL hashes with the
-3.1.0 values above. Do not carry over the 3.1.0 source attribution if the new
-build's evidence differs or is unavailable.
+The inventory identifies QtCore, QtGui, QtNetwork, QtWidgets and QtSvg, plus
+platform, image-format, network-information, style, generic, icon-engine and
+TLS plugins. The PySide6 and shiboken6 installed package metadata and RECORD
+entries map files where an exact installed-file match exists. This does not
+by itself establish which alternative licensing route applies to each
+component or demonstrate that a source archive corresponds to each binary.
 
-This record documents technical evidence and remaining questions. It does not
-determine license compliance or grant rights in third-party materials.
+## OpenSSL 3.5.9 DLLs: current evidence and unknowns
+
+The Windows CI stage contains:
+
+| DLL | SHA-256 | CI provenance status | Package identity |
+| --- | --- | --- | --- |
+| `libcrypto-3-x64.dll` | `d51f2b081e5ac0f94c2bf15650a6b55cf48da1de8c313c9f90003d9ed08ccc9e` | Source-to-stage hash match | **UNKNOWN** |
+| `libssl-3-x64.dll` | `a2cb46897a5365a740c8f898bf1b9119ba23f01807ad0ba1efb69a9997b43ba0` | Source-to-stage hash match | **UNKNOWN** |
+
+The source paths in the preserved evidence are privacy-redacted external-path
+identifiers. For both files the inventory records no unique installed
+distribution RECORD match; package name, version, source, reported archive
+hash and verified wheel hash are `UNKNOWN`. The PyInstaller TOCs associate the
+source-path identifiers with the staged DLL destinations, and CI records
+matching source and staged hashes. This proves byte identity between the
+observed source and staged file during that build; it does not identify the
+package that supplied the source file.
+
+Both DLL hashes match files extracted from the historical MySQL Community
+Server 8.4.13 x64 MSI used in the 3.1.0 provenance investigation. The MSI had
+SHA-256 `5d568c5d6525a0297c20ea3293ec221973413026ed763503237b953d5de77c37` and
+the recorded MySQL Release Engineering GPG fingerprint was
+`BCA43417C3B485DD128EC6D4B7B3B788A8D3785C`. That historical match is evidence
+about the 3.1.0 DLL bytes; it does **not** prove that the 3.2.0 runner obtained
+its copies from that MSI, MySQL, Qt, PySide6, Oracle, or any other particular
+source.
+
+Binary strings identify OpenSSL 3.5.9. `qopensslbackend.dll` dynamically
+resolves the OpenSSL DLL names, and `libssl-3-x64.dll` imports
+`libcrypto-3-x64.dll`. The PDB path contains
+`openssl-3.5.9-export-6120718`; PE certificate metadata identifies the
+subject `Oracle America, Inc.`. These are binary metadata observations, not
+proof of supplier, origin package, verified source correspondence, or legal
+rights. The precise source package, OpenSSL source commit, patches, build
+configuration and source archive correspondence remain **UNKNOWN**.
+
+The official OpenSSL project states that OpenSSL 3.0 and later use Apache
+License 2.0 ([license information](https://www.openssl-library.org/source/license/)).
+That version-level information does not resolve the unknown binary package
+and source build details, nor does this report determine whether the notices
+and materials currently assembled are sufficient for distribution. A
+specialist should review the exact binary provenance and required notices.
+
+Before distributing these DLLs, the release record should identify the actual
+runner source package/path and its verified package identity, preserve the
+applicable OpenSSL license and component attribution/NOTICE text, and retain
+the corresponding source release, patches and build configuration when they
+can be established. The historical MySQL MSI `F.LICENSE` notice refers to
+OpenSSL 3.0 while these binary strings identify 3.5.9; do not reuse that
+version-specific notice as if the mismatch were resolved. Apache License 2.0
+redistribution conditions include supplying the license text and retaining
+applicable notices; review the [official Apache 2.0 text](https://www.apache.org/licenses/LICENSE-2.0)
+alongside the exact component package materials. This is a technical action
+list, not a legal determination that the current package may be redistributed.
+
+## Qt/PySide6 source candidate archive
+
+The locally prepared `Qt-sources-6.9.3.zip` has SHA-256
+`a5ed880900ff8e1fb1ba2b323d3bf0d0e9b1f994ec9de5577d6ed84113d9736e`.
+It contains these version-pinned upstream source candidates and a
+`MANIFEST.json` with their SHA-256 values:
+
+- Qt Base 6.9.3;
+- Qt Image Formats 6.9.3;
+- Qt SVG 6.9.3;
+- Qt for Python `pyside-setup` 6.9.3;
+- Mesa 11.2.2.
+
+The archive passes ZIP integrity validation, and each included source archive
+matches its expected hash in the packager. These are source candidates for
+review, not verified corresponding source for every DLL, plugin, extension,
+patch or build option in the Windows candidate. The archive is a separate
+companion asset; it is not embedded in the Windows installer or portable ZIP
+and is not a public release asset at this time.
+
+## Distribution review still required
+
+The available evidence is technical and does not establish license
+compliance. Before publishing a future release, identify and document the
+applicable license route for each distributed Qt/PySide6 component, provide
+the corresponding source and notices required by that route, and verify the
+recipient's practical ability to replace/relink applicable libraries. The
+existing CI compatibility test changes a copied Qt DLL's version resource; it
+is not a test of a rebuilt or functionally modified library. The exact
+OpenSSL 3.5.9 source/package provenance also remains unresolved.
+
+The concrete release-review items are: identify the applicable license for
+each shipped Qt/PySide module and plugin (the wheel's `OR` expression does not
+choose one); obtain matching source and modification/build records rather
+than relying on the candidate archive alone; include the complete license
+texts and notices for the chosen route (the repository has LGPLv3/GPLv3 but
+not GPL-2.0 text); provide any required replacement/relink and installation
+information; and run a recipient-style replacement test with a functionally
+modified compatible library. Review the proprietary LogicSpace restrictions
+against any third-party recipient rights and resolve the licensing route
+with qualified counsel. Qt's official guidance describes source,
+replacement, notice and installation-information expectations for LGPL
+distribution, while noting that exact applicability requires case-specific
+analysis.
+
+This report does not determine license compliance, establish ownership, or
+grant rights in third-party materials.

@@ -13,9 +13,12 @@ LogicSpace-Setup.exe, SHA256SUMS.txt and README-Windows.txt. Both packages use
 the same PyInstaller onedir stage under build\windows\dist\LogicSpace.
 The build removes copies of Microsoft Visual C++ and UCRT runtime DLLs.
 Users need the official Microsoft Visual C++ Redistributable x64 installed
-separately before launch. The source archives for bundled Qt/PySide6 libraries
-are packaged separately with windows\package_qt_sources.py. Release version
-is read from version.py; do not add another version constant here.
+separately before launch. A separate Qt/PySide6 source companion can be
+prepared from previously downloaded, hash-verified upstream archives with
+windows\package_qt_sources.py. It is not included in the installer, portable
+ZIP or standard Windows CI artifact; attach it to a future public release only
+after reviewing source correspondence and applicable license requirements.
+Release version is read from version.py; do not add another version constant here.
 
 The installer is per-user and uses HKCU; no administrator rights are requested.
 Its uninstaller removes only the files in the build manifest. Projects and
