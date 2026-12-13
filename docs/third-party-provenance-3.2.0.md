@@ -1,8 +1,10 @@
 # Third-Party Binary Provenance — LogicSpace 3.2.0 preparation
 
 **Status:** Technical release-preparation record, not a legal opinion or
-compliance certification. The CI candidates described here were built from
-main commit `69bbaa02aead439089614f95b6b0a85ff3820a96`. They are GitHub Actions
+compliance certification. The initial CI candidates described below were
+built from main commit `69bbaa02aead439089614f95b6b0a85ff3820a96`. A later
+Windows candidate was built in PR #6 run `49145950373` for PR head
+`c2abb809bd4e0150d2430fd721e4186daea6fe5b`. These are GitHub Actions
 artifacts, not public GitHub Release assets. No `v3.2.0` tag or public release
 is represented by this record. A fresh build from the eventual release commit
 must be checked before distribution.
@@ -13,6 +15,27 @@ must be checked before distribution.
 | --- | --- | --- |
 | Windows x64 | [Run 49135901072](https://github.com/Kuattt/LogicSpace-/actions/runs/49135901072) | Windows Server 2022 build, tests, portable ZIP and installer validation succeeded. The separately uploaded provenance artifact records the build commit, artifact hashes, package inventory, TOCs and DLL evidence. |
 | Ubuntu/Linux source and Website | [Run 49135900959](https://github.com/Kuattt/LogicSpace-/actions/runs/49135900959) | Ubuntu tests and Linux source ZIP build, plus website tests, production build and notices verification, succeeded. |
+| PR #6 Windows x64 with pinned MySQL MSI acquisition | [Run 49145950373](https://github.com/Kuattt/LogicSpace-/actions/runs/49145950373) | Ubuntu, Website and Windows CI passed for PR head `c2abb809bd4e0150d2430fd721e4186daea6fe5b`. The Windows run built and validated new candidate distributions and uploaded separate provenance evidence. This is not a public release. |
+
+For run `49145950373`, the outer Windows distribution Actions artifact digest
+is `sha256:0e892a54c4868c57f95f77c53c9420120feb5b1c5c8803c9dbb188255c81f580`;
+the separate provenance artifact digest is
+`sha256:83f54693fa82513929b6c0ccbb77a877347bc52fccfc32da9ec81d1f593c39e4`.
+The acquisition record SHA-256 is
+`2385462fd412e1e35deeecd6e7ac06b6d7d160046ee8de60bae22e7cec523ed7`, as
+listed in that artifact's `evidence.sha256`. The acquisition artifact records
+the MSI and extracted input details below; it does not bundle the MSI file.
+
+The exact candidate payload files reported by `dll-provenance.json` are:
+
+| File | Size | SHA-256 |
+| --- | ---: | --- |
+| `LogicSpace-Setup.exe` | 39,583,403 bytes | `15fa74a028caabbc4324fc11e8711cf40b81195415827b34dfb6d6649c90b76b` |
+| `LogicSpace-Windows-x64.zip` | 39,408,284 bytes | `f3b254389232382e51e19140b91da37603cc5d0324a07fac071026f25ebba74a` |
+
+These are CI candidate hashes, not public release asset hashes. The nested
+portable ZIP, installer and outer Actions artifact are distinct files with
+distinct hashes.
 
 The Linux source ZIP available for local inspection is
 `LogicSpace-3.2.0-source.zip`, SHA-256
@@ -59,8 +82,8 @@ The Windows CI stage contains:
 
 | DLL | SHA-256 | CI provenance status | Package identity |
 | --- | --- | --- | --- |
-| `libcrypto-3-x64.dll` | `d51f2b081e5ac0f94c2bf15650a6b55cf48da1de8c313c9f90003d9ed08ccc9e` | Source-to-stage hash match | **UNKNOWN** |
-| `libssl-3-x64.dll` | `a2cb46897a5365a740c8f898bf1b9119ba23f01807ad0ba1efb69a9997b43ba0` | Source-to-stage hash match | **UNKNOWN** |
+| `libcrypto-3-x64.dll` | `d51f2b081e5ac0f94c2bf15650a6b55cf48da1de8c313c9f90003d9ed08ccc9e` | MySQL Community Server 8.4.13 x64 MSI SHA-256 verified; extraction and source-to-stage hashes match | MySQL MSI confirmed; OpenSSL source/build provenance **UNKNOWN** |
+| `libssl-3-x64.dll` | `a2cb46897a5365a740c8f898bf1b9119ba23f01807ad0ba1efb69a9997b43ba0` | MySQL Community Server 8.4.13 x64 MSI SHA-256 verified; extraction and source-to-stage hashes match | MySQL MSI confirmed; OpenSSL source/build provenance **UNKNOWN** |
 
 For [PR #6 Windows run 49139844421](https://github.com/Kuattt/LogicSpace-/actions/runs/49139844421),
 the preserved raw PyInstaller `Analysis-00.toc` and `COLLECT-00.toc` give the
@@ -112,15 +135,27 @@ The PR #6 implementation adds a separate acquisition step for a fixed
 MySQL 8.4.13 x64 MSI URL and expected SHA-256, verifies its Authenticode status
 and publisher, extracts it administratively, verifies both DLL hashes, and
 records the source URL, MSI hash and extraction paths. It puts the verified
-DLLs first on the PyInstaller search path and checks TOC source paths. In
-Windows run `49144953961`, the acquisition script printed that all pinned MSI,
-signature/publisher, extraction and DLL hash checks succeeded. The workflow
-then failed because its wrapper treated an unset PowerShell `$LASTEXITCODE` as
-a failure; it skipped packaging and artifact upload, so the generated
-acquisition record was not retained. The acquisition checks were exercised,
-but package use and provenance attachment still require a successful Windows
-build. The fixed MSI flow avoids depending on the runner's ambient MySQL
-installation for future builds.
+DLLs first on the PyInstaller search path and checks TOC source paths. The
+successful [Windows run 49145950373](https://github.com/Kuattt/LogicSpace-/actions/runs/49145950373)
+retained the acquisition record. It identifies `mysql-8.4.13-winx64.msi` from
+`https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.13-winx64.msi`, SHA-256
+`5d568c5d6525a0297c20ea3293ec221973413026ed763503237b953d5de77c37`, size
+136,192,000 bytes, architecture x64 and version 8.4.13. Authenticode status
+was `Valid`; the recorded signer was `Oracle America, Inc.` and signer
+certificate thumbprint `E8A8C17382A6DE62A3B443565E4A96843F834656`. This records
+the MSI signer identity; it does not identify the OpenSSL source producer.
+
+The MSI extraction record gives source paths
+`payload/PFiles64/MySQL/MySQL Server 8.4/bin/libcrypto-3-x64.dll` and
+`payload/PFiles64/MySQL/MySQL Server 8.4/bin/libssl-3-x64.dll`. The extracted
+files match the expected hashes above. PyInstaller's Analysis and COLLECT
+records then point to `$BUILD/build/windows/dependencies/mysql-openssl/bin/`
+for each DLL, and the source/stage SHA-256 values match. This establishes the
+binary package and file path chain for this CI candidate. It does not
+establish the exact OpenSSL source commit, patches, toolchain or build
+configuration. The earlier failed acquisition runs `49144953961` and
+`49145437053` did not retain a usable acquisition record; they are superseded
+for this evidence by the successful run documented here.
 
 Before distributing these DLLs, retain the run-specific acquisition record,
 preserve the applicable OpenSSL license and component attribution/NOTICE text,
