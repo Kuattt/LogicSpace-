@@ -1,6 +1,6 @@
 # LogicSpace website
 
-This directory is the standalone React + TypeScript website for LogicSpace. It is separate from the Python desktop app. The 3.1.0 download page lists the Linux source ZIP, Windows installer, Windows portable ZIP and Qt source asset from the matching GitHub Release. Deploy this source only after all those release assets have been published and checked.
+This directory is the standalone React + TypeScript website for LogicSpace. It is separate from the Python desktop app. The currently published 3.1.0 download page lists the Linux source ZIP, Windows installer, Windows portable ZIP and Qt source asset from the matching GitHub Release. Version 3.2.0 is in preparation; keep the existing 3.1.0 asset URLs and checksums until a 3.2.0 release is actually published. Deploy a release update only after all corresponding assets have been published and checked.
 
 ## Local development
 

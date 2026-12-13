@@ -2,7 +2,7 @@
 
 **Build digital circuits. See signals move. Understand the machine you built.**
 
-LogicSpace is a Python and PySide6 desktop sandbox for digital circuits. Its canvas is backed by a digital logic simulator: wires connect actual pins, clocks advance state, and debugging tools inspect simulated values. Projects are human-readable JSON. Version 3.1.0 provides an Ubuntu/Linux source ZIP and Windows 10/11 x64 installer and portable packages.
+LogicSpace is a Python and PySide6 desktop sandbox for digital circuits. Its canvas is backed by a digital logic simulator: wires connect actual pins, clocks advance state, and debugging tools inspect simulated values. Projects are human-readable JSON. The current published release is 3.1.0, with an Ubuntu/Linux source ZIP and Windows 10/11 x64 installer and portable packages. Version 3.2.0 is in preparation and is not published.
 
 ![LogicSpace circuit workspace](docs/screenshots/workspace.png)
 
@@ -41,7 +41,7 @@ The example opens as an editable copy. The bundled source file is not changed.
 Download the current source ZIP from [GitHub Releases](https://github.com/Kuattt/LogicSpace-/releases) or clone this repository. Unpack it into a directory you own, then run:
 
 ~~~bash
-cd LogicSpace-3.1.0  # use the extracted version directory, or your clone
+cd LogicSpace-3.1.0  # current published source archive; or use your clone
 ./install.sh
 ./launch.sh
 ~~~
