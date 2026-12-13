@@ -61,6 +61,7 @@ class ReleasePackageTests(unittest.TestCase):
             with zipfile.ZipFile(output) as archive:
                 self.assertIn(PREFIX + "launch.sh", archive.namelist())
                 self.assertIn(PREFIX + "windows/build.py", archive.namelist())
+                self.assertIn(PREFIX + "windows/provenance.py", archive.namelist())
                 for name in ("LICENSE.md", "COMMERCIAL-LICENSE.md", "THIRD_PARTY_NOTICES.md",
                              "licenses/LGPL-3.0.txt", "licenses/GPL-3.0.txt",
                              "licenses/Apache-2.0.txt", "licenses/Python-3.12.txt",
