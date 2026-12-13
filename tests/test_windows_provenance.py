@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import pickle
+import pprint
 import tempfile
 import unittest
 import zipfile
@@ -20,10 +21,6 @@ from windows.provenance import (
 )
 
 
-class TOC(list):
-    """List-like PyInstaller TOC container for serialized build-work fixtures."""
-
-
 class WindowsProvenanceTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -37,7 +34,7 @@ class WindowsProvenanceTests(unittest.TestCase):
 
     def write_toc(self, filename, entries):
         path = self.root / filename
-        path.write_bytes(pickle.dumps(entries))
+        path.write_text(pprint.pformat(entries, width=100, sort_dicts=True) + "\n", encoding="utf-8")
         return path
 
     def build(self, entries, collect_entries=None, portable=True):
@@ -123,14 +120,18 @@ class WindowsProvenanceTests(unittest.TestCase):
         self.stage.joinpath("bad.dll").write_bytes(b"x")
         analysis = self.write_toc("bad-analysis.toc", {})
         collect_toc = self.write_toc("valid-collect.toc", [])
-        with self.assertRaisesRegex(ValueError, "Malformed PyInstaller TOC"):
+        with self.assertRaisesRegex(ValueError, "PyInstaller TOC parsing failed"):
             collect(self.stage, self.evidence, analysis, collect_toc, portable_zip=None)
+        evidence = json.loads((self.evidence / "pyinstaller-toc-inventory.json").read_text())
+        self.assertEqual(evidence["parse_status"], "FAILED")
+        self.assertEqual(evidence["files"][0]["parse_status"], "FAILED")
+        self.assertEqual(evidence["files"][0]["preservation_status"], "PRESERVED")
 
     def test_malformed_dll_toc_record_is_rejected(self):
         self.stage.joinpath("bad.dll").write_bytes(b"x")
         analysis = self.write_toc("analysis.toc", [])
         collect_toc = self.write_toc("collect.toc", [("bad.dll", None, "BINARY")])
-        with self.assertRaisesRegex(ValueError, "Malformed DLL record"):
+        with self.assertRaisesRegex(ValueError, "PyInstaller TOC parsing failed"):
             collect(self.stage, self.evidence, analysis, collect_toc, portable_zip=None)
 
     def test_malformed_pip_report_is_rejected(self):
@@ -184,6 +185,8 @@ class WindowsProvenanceTests(unittest.TestCase):
         self.assertEqual(package["reported_archive_sha256"], "a" * 64)
         self.assertEqual(package["verified_wheel_sha256"], UNKNOWN)
         self.assertEqual(package["package_source"], "https://packages.example")
+        self.assertEqual(manifest["dlls"][0]["origin_status"], "SOURCE_PATH_AND_HASH_MATCHED")
+        self.assertEqual(manifest["dlls"][0]["source_sha256"], hashlib.sha256(source.read_bytes()).hexdigest())
 
     def test_invalid_reported_archive_hash_is_not_recorded(self):
         report = self.root / "pip-report.json"
@@ -239,19 +242,37 @@ class WindowsProvenanceTests(unittest.TestCase):
             target = self.stage / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(body)
-        analysis_toc = (TOC([("main.py", str(build_root / "main.py"), "PYSOURCE")]),
-                        TOC(),
-                        TOC([("PySide6/Qt6Core.dll", str(src_one), "BINARY"),
-                             ("PySide6/plugins/Qt6Core.dll", str(src_two), "BINARY")]),
-                        TOC(), TOC(), TOC(), [], [], [], [])
-        collect_toc = TOC([("LogicSpace.exe", str(build_root / "LogicSpace.exe"), "EXECUTABLE"),
-                           ("_internal/PySide6/Qt6Core.dll", str(src_one), "BINARY"),
-                           ("_internal/PySide6/plugins/Qt6Core.dll", str(src_two), "BINARY"),
-                           ("_internal/PySide6/plugins/tls odd %# folder Ω/qopensslbackend.dll",
-                            str(src_tls), "BINARY")])
-        (work / "Analysis-00.toc").write_bytes(pickle.dumps(analysis_toc))
-        (work / "COLLECT-00.toc").write_bytes(pickle.dumps(collect_toc))
-        (work / "nested" / "PYZ-00.toc").write_bytes(pickle.dumps(([], [], [])))
+        analysis_toc = (
+            [str(build_root / "main.py")], [], [], [], {}, [], [], False, {}, 0, [], [],
+            "3.12.10", [], [],
+            [("PySide6/Qt6Core.dll", str(src_one), "BINARY"),
+             ("PySide6/plugins/Qt6Core.dll", str(src_two), "BINARY")],
+            [], [], [], [],
+        )
+        pyz_toc = ("LogicSpace.pyz", [("module", str(build_root / "module.py"), "PYMODULE")])
+        exe_toc = (
+            "LogicSpace.exe", False, False, False, None, None, False, False, None, True,
+            False, None, None, None, "LogicSpace.pkg",
+            [("PySide6/Qt6Core.dll", str(src_one), "BINARY")], [], False, False, None,
+            [("LogicSpace.exe", str(build_root / "LogicSpace.exe"), "EXECUTABLE")],
+            "python312.dll",
+        )
+        collect_toc = ([
+            ("LogicSpace.exe", str(build_root / "LogicSpace.exe"), "EXECUTABLE"),
+            ("_internal/PySide6/Qt6Core.dll", str(src_one), "BINARY"),
+            ("_internal/PySide6/plugins/Qt6Core.dll", str(src_two), "BINARY"),
+            ("_internal/PySide6/plugins/tls odd %# folder Ω/qopensslbackend.dll",
+             str(src_tls), "BINARY"),
+        ],)
+        for relative, content in (
+            ("Analysis-00.toc", analysis_toc),
+            ("nested/PYZ-00.toc", pyz_toc),
+            ("nested/EXE-00.toc", exe_toc),
+            ("nested/COLLECT-00.toc", collect_toc),
+        ):
+            target = work / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(pprint.pformat(content, width=100, sort_dicts=True) + "\n", encoding="utf-8")
         original = {path.relative_to(work).as_posix(): sha256_file(path)
                     for path in work.rglob("*.toc")}
         manifest = collect(self.stage, self.evidence, toc_root=work, build_root=build_root)
@@ -260,7 +281,15 @@ class WindowsProvenanceTests(unittest.TestCase):
         self.assertEqual({entry["relative_path"]: entry["original_sha256"] for entry in toc_files}, original)
         self.assertTrue(all(entry["stored_sha256"] == sha256_file(self.evidence / entry["stored_path"])
                             for entry in toc_files))
+        self.assertTrue(all(entry["preservation_status"] == "PRESERVED" for entry in toc_files))
+        self.assertTrue(all(entry["parse_status"] == "PARSED" for entry in toc_files))
+        self.assertTrue(all((self.evidence / entry["raw_path"]).read_bytes()
+                            == (work / entry["relative_path"]).read_bytes() for entry in toc_files))
         self.assertEqual(manifest["toc_availability"]["collect_dll_records"], 3)
+        self.assertEqual(manifest["toc_availability"]["Analysis"], "PARSED")
+        self.assertEqual(manifest["toc_availability"]["PYZ"], "PARSED")
+        self.assertEqual(manifest["toc_availability"]["EXE"], "PARSED")
+        self.assertEqual(manifest["toc_availability"]["COLLECT"], "PARSED")
         dll_origins = {item["stage_path"]: item["original_source_path"] for item in manifest["dlls"]}
         self.assertEqual(dll_origins["_internal/PySide6/Qt6Core.dll"], "$BUILD/venv/Lib/site-packages/PySide6/Qt6Core.dll")
         self.assertEqual(dll_origins["_internal/PySide6/plugins/Qt6Core.dll"], "$BUILD/venv/Lib/site-packages/PySide6/plugins/Qt6Core.dll")
@@ -270,8 +299,62 @@ class WindowsProvenanceTests(unittest.TestCase):
             stored = (self.evidence / entry["stored_path"]).read_bytes()
             self.assertNotIn(str(self.root).encode(), stored)
         for path in self.evidence.rglob("*"):
-            if path.is_file() and path.suffix in {".json", ".toc"}:
+            if path.is_file() and path.suffix == ".json":
                 self.assertNotIn(str(self.root), path.read_text(encoding="utf-8", errors="ignore"))
+
+    def assert_bad_toc_is_preserved_and_diagnosed(self, payload, expected_class):
+        self.stage.joinpath("bad.dll").write_bytes(b"opaque")
+        toc_root = self.root / "work" / "LogicSpace"
+        toc_root.mkdir(parents=True)
+        source = toc_root / "Analysis-00.toc"
+        source.write_bytes(payload)
+        original_hash = hashlib.sha256(payload).hexdigest()
+        with self.assertRaisesRegex(ValueError, "PyInstaller TOC parsing failed"):
+            collect(self.stage, self.evidence, toc_root=toc_root, build_root=self.root)
+        inventory = json.loads((self.evidence / "pyinstaller-toc-inventory.json").read_text())
+        entry = inventory["files"][0]
+        self.assertEqual(entry["preservation_status"], "PRESERVED")
+        self.assertEqual(entry["parse_status"], "FAILED")
+        self.assertEqual(entry["original_sha256"], original_hash)
+        self.assertEqual((self.evidence / entry["raw_path"]).read_bytes(), payload)
+        diagnostic = inventory["parse_errors"][0]
+        self.assertEqual(diagnostic["filename"], "Analysis-00.toc")
+        self.assertEqual(diagnostic["exception_class"], expected_class)
+        if expected_class == "SyntaxError":
+            self.assertIsNotNone(diagnostic["line"])
+            self.assertIsNotNone(diagnostic["column"])
+        self.assertNotIn(str(self.root), json.dumps(diagnostic))
+        self.assertEqual(inventory["parse_status"], "FAILED")
+
+    def test_invalid_utf8_is_rejected_and_original_bytes_are_preserved(self):
+        self.assert_bad_toc_is_preserved_and_diagnosed(b"(\xff,)", "UnicodeDecodeError")
+
+    def test_malformed_python_literal_is_rejected_and_original_bytes_are_preserved(self):
+        self.assert_bad_toc_is_preserved_and_diagnosed(b"(['unfinished'],\n", "SyntaxError")
+
+    def test_binary_pickle_is_not_deserialized_and_is_preserved(self):
+        payload = pickle.dumps(("not a PyInstaller text TOC",), protocol=4)
+        self.assert_bad_toc_is_preserved_and_diagnosed(payload, "UnicodeDecodeError")
+
+    def test_nonliteral_expression_is_rejected_without_execution(self):
+        marker = self.root / "should-not-exist.txt"
+        expression = f"__import__('pathlib').Path({str(marker)!r}).write_text('executed')"
+        self.assert_bad_toc_is_preserved_and_diagnosed(expression.encode("utf-8"), "ValueError")
+        self.assertFalse(marker.exists())
+
+    def test_unicode_nonliteral_diagnostic_has_location_without_absolute_path(self):
+        payload = "__import__('pathlib').Path('/home/private/π').write_text('x')".encode("utf-8")
+        self.stage.joinpath("bad.dll").write_bytes(b"opaque")
+        toc_root = self.root / "work" / "LogicSpace"
+        toc_root.mkdir(parents=True)
+        (toc_root / "Analysis-00.toc").write_bytes(payload)
+        with self.assertRaisesRegex(ValueError, "PyInstaller TOC parsing failed"):
+            collect(self.stage, self.evidence, toc_root=toc_root, build_root=self.root)
+        diagnostic = json.loads((self.evidence / "pyinstaller-toc-inventory.json").read_text())["parse_errors"][0]
+        self.assertEqual(diagnostic["line"], 1)
+        self.assertIsNotNone(diagnostic["column"])
+        self.assertNotIn(str(self.root), json.dumps(diagnostic))
+        self.assertNotIn("/home/private/π", json.dumps(diagnostic))
 
     def test_missing_tocs_are_explicit_and_do_not_block_existing_stage_collection(self):
         (self.stage / "lib.dll").write_bytes(b"dll")
