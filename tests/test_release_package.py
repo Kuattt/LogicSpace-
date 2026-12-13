@@ -58,6 +58,8 @@ class ReleasePackageTests(unittest.TestCase):
             self.assertEqual(manifest["commit"], subprocess.check_output(
                 ["git", "rev-parse", "HEAD"], cwd=root, text=True).strip())
             self.assertIn("docs/third-party-provenance-3.1.0.md", manifest["files"])
+            self.assertIn("docs/third-party-provenance-3.2.0.md", manifest["files"])
+            self.assertIn("docs/qt-source-and-replacement-3.2.0.md", manifest["files"])
             with zipfile.ZipFile(output) as archive:
                 self.assertIn(PREFIX + "launch.sh", archive.namelist())
                 self.assertIn(PREFIX + "windows/build.py", archive.namelist())
@@ -68,7 +70,8 @@ class ReleasePackageTests(unittest.TestCase):
                              "licenses/Qt-6.9.3-attributions.txt",
                              "licenses/Mesa-llvmpipe-attribution.txt",
                              "licenses/NSIS-zlib-license.txt",
-                             "docs/qt-source-and-replacement-3.1.0.md"):
+                             "docs/qt-source-and-replacement-3.1.0.md",
+                             "docs/qt-source-and-replacement-3.2.0.md"):
                     self.assertEqual(archive.read(PREFIX + name), name.encode("utf-8"))
                 self.assertEqual(archive.read(PREFIX + "engine.py"), b"engine.py")
                 self.assertEqual((archive.getinfo(PREFIX + "launch.sh").external_attr >> 16) & 0o777,
@@ -109,11 +112,29 @@ class ReleasePackageTests(unittest.TestCase):
                      "docs/third-party-provenance-3.1.0.md",
                      "docs/windows-binary-provenance-3.1.0.md",
                      "docs/licensing-review-3.1.0.md",
-                     "docs/qt-source-and-replacement-3.1.0.md"):
+                     "docs/qt-source-and-replacement-3.1.0.md",
+                     "docs/third-party-provenance-3.2.0.md",
+                     "docs/qt-source-and-replacement-3.2.0.md"):
             self.assertIn(name, windows)
             self.assertIn(name, source)
         self.assertIn("licenses/NSIS-zlib-license.txt", windows)
         self.assertIn("licenses/NSIS-zlib-license.txt", source)
+
+    def test_third_party_notice_records_mysql_msi_and_openssl_uncertainty(self):
+        root = Path(__file__).resolve().parents[1]
+        text = (root / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+        for evidence in (
+            "mysql-8.4.13-winx64.msi",
+            "5d568c5d6525a0297c20ea3293ec221973413026ed763503237b953d5de77c37",
+            "BCA43417C3B485DD128EC6D4B7B3B788A8D3785C",
+            "OpenSSL 3.5.9",
+            "d51f2b081e5ac0f94c2bf15650a6b55cf48da1de8c313c9f90003d9ed08ccc9e",
+            "a2cb46897a5365a740c8f898bf1b9119ba23f01807ad0ba1efb69a9997b43ba0",
+            "exact OpenSSL source commit, patches and build configuration remain unknown",
+            "specialist review",
+        ):
+            with self.subTest(evidence=evidence):
+                self.assertIn(evidence, text)
 
     def test_unresolved_markdown_reference_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "Unresolved local Markdown reference"):

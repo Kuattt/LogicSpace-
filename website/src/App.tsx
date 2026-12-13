@@ -1148,11 +1148,14 @@ function Releases({ language }: { language: Language }) {
         eyebrow={tr('Release history', 'История релизов')}
         title={tr('Versions, with provenance.', 'Версии с понятным происхождением.')}
         lead={tr(
-          'v3.1.0 adds Windows x64 packages to the Ubuntu/Linux source release. The earlier v3.0.0 source release remains available without changes.',
-          'v3.1.0 добавляет Windows-пакеты x64 к исходному выпуску для Ubuntu/Linux. Более ранний исходный релиз v3.0.0 остаётся доступным без изменений.',
+          'Version 3.2.0 is in release preparation and is not published. The latest official downloads remain v3.1.0; v3.0.0 is also available unchanged.',
+          'Версия 3.2.0 готовится к выпуску и ещё не опубликована. Последние официальные загрузки — v3.1.0; v3.0.0 также доступна без изменений.',
         )}
       />
       <div className="container release-page">
+        <p className="muted-kicker">
+          {tr('3.2.0 PREPARATION · NO 3.2.0 DOWNLOADS PUBLISHED', 'ПОДГОТОВКА 3.2.0 · ЗАГРУЗОК 3.2.0 ПОКА НЕТ')}
+        </p>
         <div className="release-card">
           <div className="release-card-head">
             <span className="release-badge">

@@ -1,5 +1,21 @@
 # LogicSpace changelog
 
+## 3.2.0 — release preparation
+
+This version is being prepared and has not been published. Changes since
+v3.1.0 are in release engineering and documentation; no new application
+features are claimed:
+
+- Added a shared release-document manifest and checks for required documents,
+  SHA-256 integrity, Git commit metadata and local Markdown references in the
+  Linux source archive.
+- Added production website third-party notices generated from the locked
+  runtime dependency closure, with license metadata and output verification.
+- Added Windows build provenance evidence for PyInstaller TOCs, DLL origins and
+  hashes, staging contents, installer payload and packaged-file verification.
+- Changed PyInstaller TOC inspection to safely parse UTF-8 Python literals with
+  `ast.literal_eval`, while preserving and hashing raw TOC evidence.
+
 ## 3.1.0 — Linux and Windows release
 
 - Included the author-accepted LogicSpace source-available license text without changing its terms; it remains explicitly marked for legal review. Linux source and Windows packages include project documents, third-party notices and supporting license texts.

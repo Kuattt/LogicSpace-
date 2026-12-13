@@ -1,4 +1,4 @@
-"""Package verified upstream source archives for the 3.1.0 Windows release.
+"""Package verified upstream source archives for the current Windows release.
 
 This script takes predownloaded official archives; it never fetches code or
 executes a source archive. The caller must verify the output before upload.
@@ -10,6 +10,8 @@ import hashlib
 import json
 from pathlib import Path
 from zipfile import ZipFile, ZIP_STORED
+
+from version import APP_VERSION
 
 
 ARCHIVES = {
@@ -37,7 +39,8 @@ def package(source_dir: Path, output: Path) -> Path:
         if not path.is_file() or digest(path) != expected:
             raise ValueError(f"Missing or incorrect upstream source archive: {name}")
     output.parent.mkdir(parents=True, exist_ok=True)
-    manifest = {"version": "6.9.3", "purpose": "Upstream library sources distributed with LogicSpace 3.1.0 Windows binaries",
+    manifest = {"version": "6.9.3", "logicspace_version": APP_VERSION,
+                "purpose": f"Upstream library source candidates for LogicSpace {APP_VERSION} Windows binaries; verify correspondence to final binaries",
                 "qt_source": "https://download.qt.io/archive/qt/6.9/6.9.3/submodules/",
                 "mesa_source": "https://archive.mesa3d.org/older-versions/11.x/11.2.2/",
                 "sha256": ARCHIVES}

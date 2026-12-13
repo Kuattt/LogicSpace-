@@ -24,12 +24,13 @@ from release_document_manifest import (
     verify_zip as verify_release_document_zip,
     verify_zip_markdown,
 )
+from version import APP_VERSION
 
 
 BUILD = ROOT / "build" / "windows"
 STAGE = BUILD / "dist" / "LogicSpace"
 OUTPUT = ROOT / "dist" / "windows"
-VERSION = "3.1.0"
+VERSION = APP_VERSION
 RELEASE_DOCUMENTS = document_paths("windows")
 MICROSOFT_RUNTIME_NAMES = {"ucrtbase.dll", "concrt140.dll", "vccorlib140.dll"}
 MICROSOFT_RUNTIME_PREFIXES = ("api-ms-win-", "msvcp140", "vcruntime140", "vcamp140", "vcomp140")
@@ -133,8 +134,8 @@ def write_readme(path):
         "must be installed separately from Microsoft before launch.\n"
         "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist\n"
         "\nQt/PySide6 source archives are supplied as Qt-sources-6.9.3.zip on the\n"
-        "same LogicSpace 3.1.0 GitHub Release. See the bundled\n"
-        "docs\\qt-source-and-replacement-3.1.0.md for library replacement steps.\n"
+        f"same LogicSpace {VERSION} GitHub Release. See the bundled\n"
+        "docs\\qt-source-and-replacement-3.2.0.md for library replacement steps.\n"
         "\nProjects: choose a location in Documents or another folder you control.\n"
         "Settings, templates, library and benchmark history: %LOCALAPPDATA%\\LogicSpace\\\n"
         "Uninstalling the application does not remove these user files.\n"
@@ -161,9 +162,6 @@ def package():
     """Package a verified Windows stage; may run on Linux with native makensis."""
     compiler = find_makensis()
     os.environ["LOGICSPACE_NSIS_COMPILER"] = str(compiler)
-    from version import APP_VERSION
-    if APP_VERSION != VERSION:
-        raise RuntimeError("Installer version and application version disagree")
     icon = BUILD / "logicspace.ico"
     make_icon(ROOT / "resources" / "logicspace.png", icon)
     verify_stage(STAGE)

@@ -31,6 +31,8 @@ COMMON_RELEASE_DOCUMENTS = (
     "docs/third-party-provenance-3.1.0.md",
     "docs/windows-binary-provenance-3.1.0.md",
     "docs/licensing-review-3.1.0.md",
+    "docs/third-party-provenance-3.2.0.md",
+    "docs/qt-source-and-replacement-3.2.0.md",
 )
 
 # NSIS is used only for the Windows installer. The source ZIP has historically
@@ -48,6 +50,7 @@ APPROVED_EXTERNAL_HOSTS = frozenset({
     "doc.qt.io",
     "docs.python.org",
     "download.qt.io",
+    "dev.mysql.com",
     "github.com",
     "learn.microsoft.com",
     "logicspace.pages.dev",

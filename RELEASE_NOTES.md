@@ -1,4 +1,37 @@
-# LogicSpace 3.1.0 — Linux and Windows
+# LogicSpace 3.2.0 — release preparation (not published)
+
+This is a preparation draft. No 3.2.0 release or downloadable 3.2.0 binaries
+exist yet. Until publication, use the existing [LogicSpace 3.1.0 release](https://github.com/Kuattt/LogicSpace-/releases/tag/v3.1.0).
+
+## Changes prepared since 3.1.0
+
+- A unified release-document manifest and source archive checks for required
+  files, content hashes, commit metadata and local Markdown links.
+- Production website notices for the locked runtime dependency closure,
+  generated and checked during the production build.
+- Windows build provenance records for PyInstaller TOCs, DLL source/stage
+  hashes and final package payload verification.
+- Safe UTF-8 and `ast.literal_eval()` handling of PyInstaller TOC files, with
+  raw TOCs retained as separate hashed evidence.
+
+These are packaging, validation and documentation changes. No new simulator,
+CPU/ISA, HDL or other desktop application capability is claimed.
+
+## Planned platforms
+
+The existing packaging workflows target Ubuntu/Linux source distribution and
+Windows 10/11 x64. A future 3.2.0 release must use artifacts built and verified
+from its final commit. The v3.1.0 downloads and checksums remain the current
+published files until then.
+
+## Outstanding checks before any publication
+
+- Run Linux, website and native Windows CI on the final release commit and
+  verify the resulting artifacts and SHA-256 manifests.
+- Verify provenance for the exact new Windows build; do not assume the 3.1.0
+  DLL inventory automatically applies to a later runner image.
+- Complete Qt/PySide6 source correspondence, replacement evidence and
+  specialist licensing review. This draft does not certify legal compliance.
 
 This release extends the existing LogicSpace desktop application to Windows 10/11 x64 while keeping the Ubuntu/Linux source installation. The earlier [v3.0.0](https://github.com/Kuattt/LogicSpace-/releases/tag/v3.0.0) remains unchanged.
 
