@@ -10,6 +10,7 @@ import os
 from pathlib import Path, PurePosixPath
 import platform
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -53,6 +54,11 @@ def windows_test_environment(app_root: Path, repo: Path) -> dict[str, str]:
     system_root = Path(os.environ.get("SystemRoot", r"C:\Windows"))
     safe_path = [internal, pyside, Path(sys.executable).parent,
                  system_root / "System32", system_root]
+    git_executable = shutil.which("git")
+    if git_executable:
+        # The release test suite has a regression test that invokes git.
+        # Keep its executable available without restoring the runner's full PATH.
+        safe_path.append(Path(git_executable).resolve().parent)
     env = os.environ.copy()
     env["PATH"] = os.pathsep.join(str(path) for path in safe_path)
     env["PYTHONPATH"] = os.pathsep.join((str(internal), str(repo)))
