@@ -80,6 +80,17 @@ def run_child(arguments: list[str], env: dict[str, str], timeout: int = 90) -> d
             "failure": "No structured result returned", "exception": "ChildProcessError"}
 
 
+def safe_test_diagnostics(records: list[tuple[object, str]]) -> list[dict[str, str]]:
+    diagnostics = []
+    for test, traceback_text in records:
+        lines = [line.strip() for line in traceback_text.splitlines() if line.strip()]
+        detail = lines[-1] if lines else "No traceback detail"
+        detail = re.sub(r"(?i)(?:[a-z]:\\|\\\\)[^\r\n\"']+", "$PATH", detail)
+        detail = re.sub(r"(?<![A-Za-z0-9])/(?:home|Users|runner)/[^\r\n\"']+", "$PATH", detail)
+        diagnostics.append({"test": test.id(), "detail": detail[:500]})
+    return diagnostics
+
+
 def app_startup(app_root: Path) -> dict:
     app_dir = app_root / "LogicSpace"
     executable = app_dir / "LogicSpace.exe"
@@ -361,6 +372,8 @@ def child_suite(app_root: Path, requested: str) -> dict:
                    "requested_backend": requested, "selection_succeeded": selection_ok,
                    "active_backend": QSslSocket.activeBackend(), "tests_run": result.testsRun,
                    "failures": len(result.failures), "errors": len(result.errors),
+                   "failure_details": safe_test_diagnostics(result.failures),
+                   "error_details": safe_test_diagnostics(result.errors),
                    "skipped": len(result.skipped), "exception": None}
         del handles
         return payload
