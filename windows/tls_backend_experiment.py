@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import platform
+import re
 import subprocess
 import sys
 import tempfile
@@ -362,8 +363,14 @@ def child_suite(app_root: Path, requested: str) -> dict:
         del handles
         return payload
     except Exception as error:
+        message = str(error)
+        # Preserve a useful diagnostic without publishing runner usernames or
+        # arbitrary absolute paths into the provenance artifact.
+        message = re.sub(r"(?i)(?:[a-z]:\\|\\\\)[^\r\n\"']+", "$PATH", message)
+        message = re.sub(r"(?<![A-Za-z0-9])/(?:home|Users|runner)/[^\r\n\"']+", "$PATH", message)
         return {"passed": False, "requested_backend": requested,
-                "exception": type(error).__name__}
+                "exception": type(error).__name__, "exception_message": message[:500],
+                "import_name": getattr(error, "name", None)}
 
 
 def child_updater_entry(app_root: Path) -> dict:
