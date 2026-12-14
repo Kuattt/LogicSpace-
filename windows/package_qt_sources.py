@@ -8,8 +8,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shutil
 from pathlib import Path
-from zipfile import ZipFile, ZIP_STORED
+import sys
+from zipfile import ZipFile, ZIP_STORED, ZipInfo
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from version import APP_VERSION
 
@@ -46,12 +52,23 @@ def package(source_dir: Path, output: Path) -> Path:
                 "sha256": ARCHIVES}
     with ZipFile(output, "w", ZIP_STORED) as archive:
         for name in sorted(ARCHIVES):
-            archive.write(source_dir / name, name)
-        archive.writestr("MANIFEST.json", json.dumps(manifest, indent=2) + "\n")
+            info = _stable_zip_info(name)
+            with (source_dir / name).open("rb") as source, archive.open(info, "w") as target:
+                shutil.copyfileobj(source, target)
+        archive.writestr(_stable_zip_info("MANIFEST.json"), json.dumps(manifest, indent=2) + "\n")
     with ZipFile(output) as archive:
         if archive.testzip() is not None:
             raise ValueError("Source package failed ZIP integrity check")
     return output
+
+
+def _stable_zip_info(name: str):
+    """Use stable member metadata so identical inputs produce identical ZIPs."""
+    info = ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+    info.compress_type = ZIP_STORED
+    info.create_system = 3
+    info.external_attr = (0o100644 & 0xFFFF) << 16
+    return info
 
 
 if __name__ == "__main__":

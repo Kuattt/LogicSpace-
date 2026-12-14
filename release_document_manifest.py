@@ -47,15 +47,18 @@ DOCUMENTS_BY_TARGET = {
 # require an explicit addition here; this check does not make network requests.
 APPROVED_EXTERNAL_HOSTS = frozenset({
     "archive.mesa3d.org",
+    "www.apache.org",
     "doc.qt.io",
     "docs.python.org",
     "download.qt.io",
     "dev.mysql.com",
+    "cdn.mysql.com",
     "github.com",
     "learn.microsoft.com",
     "logicspace.pages.dev",
     "nsis.sourceforge.io",
     "openssl-library.org",
+    "www.openssl-library.org",
     "pyinstaller.org",
     "www.qt.io",
 })

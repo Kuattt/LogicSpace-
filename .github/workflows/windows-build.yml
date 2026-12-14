@@ -44,10 +44,22 @@ jobs:
         run: |
           python -m compileall -q .
           python -m unittest discover -s tests -q
+      - name: Acquire pinned MySQL TLS DLL inputs
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $PWD 'build/windows/dependencies/mysql-openssl'
+          & ./windows/acquire_mysql_openssl.ps1 -WorkRoot $work
       - name: Build portable ZIP and installer
         run: python windows/build.py
         env:
           LOGICSPACE_PIP_INSTALL_REPORT: ${{ runner.temp }}\logicspace-pip-install-report.json
+      - name: Test standard Schannel Windows release package
+        run: >-
+          python windows/tls_backend_experiment.py
+          dist/windows/LogicSpace-Windows-x64.zip
+          --manifest dist/windows/windows-package-manifest.json
+          --output dist/windows/provenance/tls-backend-experiment.json
       - name: Inspect installer and portable outputs
         shell: pwsh
         run: |
@@ -63,6 +75,12 @@ jobs:
             $actual = (Get-FileHash -LiteralPath $asset -Algorithm SHA256).Hash.ToLowerInvariant()
             if ($actual -ne $expected) { throw "SHA-256 mismatch: $asset" }
           }
+          $manifest = Join-Path $out 'windows-package-manifest.json'
+          if (!(Test-Path $manifest)) { throw 'Missing Windows package manifest' }
+          python windows/schannel_release.py verify-artifacts --manifest $manifest
+          if ($LASTEXITCODE -ne 0) { throw 'Windows release artifact verification failed' }
+          python windows/schannel_release.py verify-zip --portable $zip --manifest $manifest
+          if ($LASTEXITCODE -ne 0) { throw 'Windows release ZIP verification failed' }
           $portable = Join-Path $env:RUNNER_TEMP 'LogicSpace portable relocated'
           Expand-Archive -LiteralPath $zip -DestinationPath $portable
           python release_document_manifest.py verify-zip $zip --target windows --prefix LogicSpace
@@ -99,8 +117,8 @@ jobs:
           if (!(Test-Path (Join-Path $install 'LogicSpace.exe'))) { throw 'Installed executable missing' }
           python release_document_manifest.py verify-dir $install --target windows
           if ($LASTEXITCODE -ne 0) { throw 'Installed release-document verification failed' }
-          python windows/provenance.py verify-installed --stage build/windows/dist/LogicSpace --installed $install --evidence dist/windows/provenance --output dist/windows/provenance/installed-dll-verification.json --installer $setup
-          if ($LASTEXITCODE -ne 0) { throw 'Installed DLL provenance verification failed' }
+          python windows/schannel_release.py verify-dir --path $install --manifest $manifest
+          if ($LASTEXITCODE -ne 0) { throw 'Installed release payload verification failed' }
           $installedApp = Start-Process -FilePath (Join-Path $install 'LogicSpace.exe') -WorkingDirectory $install -PassThru
           Start-Sleep -Seconds 8
           if ($installedApp.HasExited) { throw "Installed app exited during startup: $($installedApp.ExitCode)" }
@@ -128,6 +146,7 @@ jobs:
             dist/windows/LogicSpace-Windows-x64.zip
             dist/windows/README-Windows.txt
             dist/windows/SHA256SUMS.txt
+            dist/windows/windows-package-manifest.json
       - name: Upload Windows provenance diagnostics
         uses: actions/upload-artifact@v4
         if: always() && hashFiles('dist/windows/provenance/**') != ''
