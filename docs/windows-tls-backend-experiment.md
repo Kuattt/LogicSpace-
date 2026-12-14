@@ -2,10 +2,11 @@
 
 **Status:** Isolated Windows CI experiment; technical evidence only
 
-**Experiment run:** [Windows x64 build 49291620756](https://github.com/Kuattt/LogicSpace-/actions/runs/49291620756)
+**Experiment run:** [Windows x64 build 49293695201](https://github.com/Kuattt/LogicSpace-/actions/runs/49293695201)
 
-**Build commit:** `e795593dfcb43ebaeb3b7c158d28dcbaed827460`
-**Portable ZIP SHA-256:** `4b03c3211b05853e8dd2fe1ab3e73b0d8139544e615e170115125178f0938983`
+**Build commit:** `73241df90c5e95a7dfbe7f4b9674c9b49d964372`
+
+**Portable ZIP SHA-256:** `50b5c1a37d605be054218fede6383f5843a3f9005e021906dd7572be5e003f8a`
 
 ## Environment
 
@@ -41,14 +42,14 @@ The updater check was performed separately through the packaged Python runtime u
 
 The experiment removed only the Qt TLS backend and the two `-x64` DLLs. It did **not** remove CPython's separate OpenSSL DLLs. These results therefore do not show that Python `urllib` works without its own OpenSSL runtime.
 
-## Test-suite result and limitation
+## Test-suite result and limitations
 
-The experiment's embedded suite ran 412 tests in each copy: zero assertion failures, 29 skipped in the first recorded run and one in the final recorded run, and one error in each copy. The error was in `test_website_release_separation.WebsiteReleaseSeparationTests.test_website_files_are_not_desktop_archive_inputs`, reported as `FileNotFoundError: [WinError 2] The system cannot find the file specified`. The harness did not retain enough traceback detail to identify the exact missing process or file. This test is a packaging test, and it errored identically with and without the Qt OpenSSL files.
+The final experiment ran 412 tests in each copy: zero failures, zero errors, and one skip in each. The normal Windows workflow's compile and full test step also passed. The baseline and experimental portable application processes both stayed alive during the eight-second startup smoke check.
 
-The normal Windows workflow's compile and full test step passed on this same build commit. That does not erase the error in the isolated suite, so the experiment's aggregate required checks were not all satisfied.
+This tested one Windows Server 2022 hosted runner image and one public HTTPS endpoint. It does not replace interactive testing on representative end-user Windows 10/11 systems or cover every certificate store, proxy, or network policy.
 
 ## Conclusion
 
-**Recommendation: UNKNOWN.** The direct Qt TLS experiment demonstrates successful Schannel HTTPS on this Windows Server 2022 runner, including after the three Qt OpenSSL files were removed from a temporary portable copy. The Python updater also succeeded while retaining its distinct CPython OpenSSL runtime. However, the experiment's embedded suite recorded one unexplained environment/process error, and only one hosted runner image and public HTTPS endpoint were tested. Schannel is therefore not declared ready as the distribution configuration.
+**Recommendation: SCHANNEL VIABLE (within the tested scope).** Qt Network completed HTTPS through Schannel with normal certificate verification, both with Schannel explicitly selected and by default after the three Qt OpenSSL files were removed from the temporary portable copy. The complete embedded suite and application startup smoke checks passed in both variants. The Python updater also succeeded while retaining its separate CPython OpenSSL 3.0.16 runtime. This supports removing the Qt OpenSSL backend and its two `-x64` DLLs after a separately reviewed packaging change; it does not support removing CPython's OpenSSL DLLs.
 
-Keep the current OpenSSL files in the release configuration until the isolated-suite error is resolved and the relevant tests pass, followed by checks on representative end-user Windows 10/11 configurations. This report does not establish OpenSSL source correspondence or determine licensing obligations.
+This experiment does not establish OpenSSL source correspondence or determine licensing obligations. The production packaging configuration was not changed by this experiment.
