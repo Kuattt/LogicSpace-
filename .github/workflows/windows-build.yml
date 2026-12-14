@@ -54,6 +54,11 @@ jobs:
         run: python windows/build.py
         env:
           LOGICSPACE_PIP_INSTALL_REPORT: ${{ runner.temp }}\logicspace-pip-install-report.json
+      - name: Run isolated Qt TLS backend experiment
+        run: >-
+          python windows/tls_backend_experiment.py
+          dist/windows/LogicSpace-Windows-x64.zip
+          --output dist/windows/provenance/tls-backend-experiment.json
       - name: Inspect installer and portable outputs
         shell: pwsh
         run: |
