@@ -352,7 +352,9 @@ def child_suite(app_root: Path, requested: str) -> dict:
         selection_ok = True if requested == "default" else bool(QSslSocket.setActiveBackend("schannel"))
         loader = unittest.defaultTestLoader
         repo = ROOT
-        suite = loader.discover(str(repo / "tests"), top_level_dir=str(repo))
+        # Match the workflow's `python -m unittest discover -s tests`: tests/
+        # is intentionally not a Python package and has no __init__.py.
+        suite = loader.discover(str(repo / "tests"))
         stream = io.StringIO()
         result = unittest.TextTestRunner(stream=stream, verbosity=0).run(suite)
         payload = {"passed": result.wasSuccessful() and selection_ok,
