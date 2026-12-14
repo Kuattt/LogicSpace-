@@ -26,7 +26,8 @@ WINDOWS_FILES = {"windows/LogicSpace.nsi.in", "windows/LogicSpace.spec",
                  "windows/mysql_openssl.py", "windows/acquire_mysql_openssl.ps1",
                  "windows/requirements-build.txt", "windows/package_qt_sources.py",
                  "windows/modify_qt_version_resource.py",
-                 "windows/tls_backend_experiment.py"}
+                 "windows/tls_backend_experiment.py",
+                 "windows/schannel_candidate.py"}
 ROOT_NAMES = {".gitignore", ".gitattributes", "README.md", "CHANGELOG.md", "RELEASE_NOTES.md",
               "CONTRIBUTING.md", "SECURITY.md", "LICENSE.md",
               "COMMERCIAL-LICENSE.md", "THIRD_PARTY_NOTICES.md",

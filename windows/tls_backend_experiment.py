@@ -182,10 +182,16 @@ def extract_candidate(portable: Path, destination: Path) -> None:
         safe_extract(archive, destination)
 
 
-def experiment(portable: Path, output: Path) -> dict:
+def experiment(portable: Path, output: Path, candidate_portable: Path,
+               candidate_manifest_path: Path) -> dict:
     if os.name != "nt":
         raise RuntimeError("This experiment requires a native Windows runner")
     portable = portable.resolve()
+    candidate_portable = candidate_portable.resolve()
+    candidate_manifest = json.loads(candidate_manifest_path.read_text(encoding="utf-8"))
+    from windows.schannel_candidate import verify_candidate_zip, verify_production_zip
+    verify_candidate_zip(candidate_portable, candidate_manifest)
+    verify_production_zip(portable, candidate_manifest["source_files"])
     repo = ROOT
     report = {
         "schema": "logicspace-windows-tls-backend-experiment-v1",
@@ -196,6 +202,22 @@ def experiment(portable: Path, output: Path) -> dict:
                    "windows": platform.win32_ver(), "machine": platform.machine(),
                    "python": platform.python_version()},
         "portable_zip": {"sha256": sha256(portable), "bytes": portable.stat().st_size},
+        "schannel_candidate_zip": {
+            "sha256": sha256(candidate_portable), "bytes": candidate_portable.stat().st_size,
+            "installer": candidate_manifest["artifacts"]["LogicSpace-Setup-schannel.exe"],
+            "manifest": candidate_manifest_path.name,
+        },
+        "package_comparison": {
+            "production_file_count": len(candidate_manifest["source_files"]),
+            "schannel_file_count": len(candidate_manifest["candidate_files"]),
+            "removed_file_count": len(candidate_manifest["removed_files"]),
+            "portable_size_delta_bytes": candidate_portable.stat().st_size - portable.stat().st_size,
+            "production_installer_size_bytes": candidate_manifest["production_installer"]["size"],
+            "schannel_installer_size_bytes": candidate_manifest["artifacts"]["LogicSpace-Setup-schannel.exe"]["size"],
+            "installer_size_delta_bytes": (
+                candidate_manifest["artifacts"]["LogicSpace-Setup-schannel.exe"]["size"] -
+                candidate_manifest["production_installer"]["size"]),
+        },
         "qt_https_url": HTTPS_URL,
         "certificate_policy": "Default verification; no ignoreSslErrors or custom trust override",
     }
@@ -205,7 +227,7 @@ def experiment(portable: Path, output: Path) -> dict:
         baseline = Path(baseline_dir)
         isolated = Path(isolated_dir)
         extract_candidate(portable, baseline)
-        extract_candidate(portable, isolated)
+        extract_candidate(candidate_portable, isolated)
         baseline_app = baseline / "LogicSpace"
         isolated_app = isolated / "LogicSpace"
 
@@ -220,18 +242,21 @@ def experiment(portable: Path, output: Path) -> dict:
             "python_urllib_updater": updater_check(baseline_app, baseline_env),
         }
 
-        removed = []
-        for relative in QT_OPENSSL_FILES:
-            path = isolated / Path(*PurePosixPath(relative).parts)
-            if path.is_file():
-                removed.append({"archive_path": relative, "sha256": sha256(path),
-                                "bytes": path.stat().st_size})
-                path.unlink()
+        removed = [{"archive_path": "LogicSpace/" + item["path"],
+                    "sha256": item["sha256"], "bytes": item["size"]}
+                   for item in candidate_manifest["removed_files"]]
+        schannel_relative = candidate_manifest["tls"]["qt_backend"]
+        schannel_path = isolated_app / Path(*PurePosixPath(schannel_relative).parts)
+        python_openssl_present = all(
+            (isolated_app / Path(*PurePosixPath(name).parts)).is_file()
+            for name in candidate_manifest["tls"]["python_openssl_files"])
         report["experimental"] = {
             "removed_qt_openssl_files": removed,
             "all_target_files_absent": len(removed) == len(QT_OPENSSL_FILES) and all(
                 not (isolated / Path(*PurePosixPath(name).parts)).exists()
                 for name in QT_OPENSSL_FILES),
+            "qschannel_backend_present": schannel_path.is_file(),
+            "python_openssl_files_present": python_openssl_present,
             "default_qt": run_child(["--child-qt", str(isolated_app), "default"], isolated_env),
             "windows_test_suite": run_child(["--child-suite", str(isolated_app), "schannel"], isolated_env, 240),
             "portable_app_startup": app_startup(isolated),
@@ -253,6 +278,8 @@ def experiment(portable: Path, output: Path) -> dict:
         baseline["default_qt"].get("https_passed") is True,
         schannel.get("active_backend_after_request") == "schannel" and schannel.get("https_passed") is True,
         experimental["all_target_files_absent"] is True,
+        experimental["qschannel_backend_present"] is True,
+        experimental["python_openssl_files_present"] is True,
         experimental["default_qt"].get("active_backend_after_request") == "schannel",
         experimental["default_qt"].get("https_passed") is True,
         baseline["windows_test_suite"].get("passed") is True,
@@ -283,7 +310,7 @@ def experiment(portable: Path, output: Path) -> dict:
         else "KEEP OPENSSL"
     )
     report["limitations"] = [
-        "The experiment changes only a temporary extraction of the Portable ZIP; original build outputs are untouched.",
+        "The Schannel package is an isolated CI candidate derived from the verified production stage; production outputs are not modified.",
         "HTTPS uses the public GitHub API and therefore depends on runner network availability.",
         "The test suite and executable startup smoke test do not replace manual testing on end-user Windows configurations.",
         "The result is technical evidence only and does not determine licensing or source correspondence.",
@@ -401,6 +428,8 @@ def child_updater_entry(app_root: Path) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("portable", nargs="?", type=Path)
+    parser.add_argument("--candidate-zip", type=Path)
+    parser.add_argument("--candidate-manifest", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--child-qt", nargs=2, metavar=("APP_ROOT", "BACKEND"))
     parser.add_argument("--child-suite", nargs=2, metavar=("APP_ROOT", "BACKEND"))
@@ -415,9 +444,9 @@ def main() -> int:
     if args.child_updater:
         print(json.dumps(child_updater_entry(args.child_updater)))
         return 0
-    if args.portable is None or args.output is None:
-        parser.error("portable ZIP and --output are required")
-    report = experiment(args.portable, args.output)
+    if args.portable is None or args.output is None or not args.candidate_zip or not args.candidate_manifest:
+        parser.error("production ZIP, candidate ZIP, candidate manifest and --output are required")
+    report = experiment(args.portable, args.output, args.candidate_zip, args.candidate_manifest)
     print(json.dumps({"recommendation": report["recommendation"],
                       "required_checks_passed": report["required_checks_passed"],
                       "output": args.output.as_posix()}))

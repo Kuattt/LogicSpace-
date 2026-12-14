@@ -54,10 +54,14 @@ jobs:
         run: python windows/build.py
         env:
           LOGICSPACE_PIP_INSTALL_REPORT: ${{ runner.temp }}\logicspace-pip-install-report.json
+      - name: Build isolated Schannel candidate packages
+        run: python windows/schannel_candidate.py build
       - name: Run isolated Qt TLS backend experiment
         run: >-
           python windows/tls_backend_experiment.py
           dist/windows/LogicSpace-Windows-x64.zip
+          --candidate-zip dist/windows/candidates/schannel/LogicSpace-Windows-x64-schannel.zip
+          --candidate-manifest dist/windows/candidates/schannel/candidate-manifest.json
           --output dist/windows/provenance/tls-backend-experiment.json
       - name: Inspect installer and portable outputs
         shell: pwsh
@@ -74,6 +78,19 @@ jobs:
             $actual = (Get-FileHash -LiteralPath $asset -Algorithm SHA256).Hash.ToLowerInvariant()
             if ($actual -ne $expected) { throw "SHA-256 mismatch: $asset" }
           }
+          $candidateDir = Join-Path $out 'candidates/schannel'
+          $candidateZip = Join-Path $candidateDir 'LogicSpace-Windows-x64-schannel.zip'
+          $candidateSetup = Join-Path $candidateDir 'LogicSpace-Setup-schannel.exe'
+          foreach ($line in Get-Content (Join-Path $candidateDir 'SHA256SUMS.txt')) {
+            if ($line -notmatch '^([0-9a-f]{64})  (.+)$') { throw "Invalid candidate checksum line: $line" }
+            $candidateHash = $Matches[1]
+            $candidateName = $Matches[2]
+            $candidatePath = Join-Path $candidateDir $candidateName
+            $actual = (Get-FileHash -LiteralPath $candidatePath -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $candidateHash) { throw "Schannel candidate SHA-256 mismatch: $candidateName" }
+          }
+          python windows/schannel_candidate.py verify-zip --portable $candidateZip
+          if ($LASTEXITCODE -ne 0) { throw 'Schannel candidate ZIP verification failed' }
           $portable = Join-Path $env:RUNNER_TEMP 'LogicSpace portable relocated'
           Expand-Archive -LiteralPath $zip -DestinationPath $portable
           python release_document_manifest.py verify-zip $zip --target windows --prefix LogicSpace
@@ -126,6 +143,21 @@ jobs:
           if ($removed.ExitCode -ne 0) { throw "Uninstall failed: $($removed.ExitCode)" }
           if (!(Test-Path (Join-Path $userData 'preserve-me.txt'))) { throw 'Uninstall deleted user data' }
           if (Test-Path (Join-Path $install 'LogicSpace.exe')) { throw 'Uninstall left application executable behind' }
+          $candidateInstall = Join-Path $env:RUNNER_TEMP 'LogicSpace Schannel candidate installation'
+          $candidateSetup = Join-Path $PWD 'dist/windows/candidates/schannel/LogicSpace-Setup-schannel.exe'
+          $candidateInstalled = Start-Process -FilePath $candidateSetup -ArgumentList @('/S', "/D=$candidateInstall") -Wait -PassThru
+          if ($candidateInstalled.ExitCode -ne 0) { throw "Schannel candidate install failed: $($candidateInstalled.ExitCode)" }
+          python windows/schannel_candidate.py verify-dir --path $candidateInstall
+          if ($LASTEXITCODE -ne 0) { throw 'Schannel candidate installed payload verification failed' }
+          $candidateApp = Start-Process -FilePath (Join-Path $candidateInstall 'LogicSpace.exe') -WorkingDirectory $candidateInstall -PassThru
+          Start-Sleep -Seconds 8
+          if ($candidateApp.HasExited) { throw "Schannel candidate app exited during startup: $($candidateApp.ExitCode)" }
+          taskkill.exe /PID $($candidateApp.Id) /T /F | Out-Null
+          if (!$candidateApp.WaitForExit(10000)) { throw 'Schannel candidate process tree did not stop' }
+          $candidateUninstaller = Join-Path $candidateInstall 'Uninstall.exe'
+          $candidateRemoved = Start-Process -FilePath $candidateUninstaller -ArgumentList @('/S') -Wait -PassThru
+          if ($candidateRemoved.ExitCode -ne 0) { throw "Schannel candidate uninstall failed: $($candidateRemoved.ExitCode)" }
+          if (!(Test-Path (Join-Path $userData 'preserve-me.txt'))) { throw 'Candidate uninstall deleted user data' }
       - name: Finalize provenance evidence hashes
         if: always() && hashFiles('dist/windows/provenance/dll-provenance.json') != ''
         run: python windows/provenance.py finalize-evidence --directory dist/windows/provenance
@@ -139,6 +171,16 @@ jobs:
             dist/windows/LogicSpace-Windows-x64.zip
             dist/windows/README-Windows.txt
             dist/windows/SHA256SUMS.txt
+      - name: Upload isolated Schannel candidate packages
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: LogicSpace-Windows-Schannel-candidate-${{ github.run_id }}
+          path: |
+            dist/windows/candidates/schannel/LogicSpace-Setup-schannel.exe
+            dist/windows/candidates/schannel/LogicSpace-Windows-x64-schannel.zip
+            dist/windows/candidates/schannel/candidate-manifest.json
+            dist/windows/candidates/schannel/SHA256SUMS.txt
       - name: Upload Windows provenance diagnostics
         uses: actions/upload-artifact@v4
         if: always() && hashFiles('dist/windows/provenance/**') != ''

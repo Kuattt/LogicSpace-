@@ -67,6 +67,7 @@ class ReleasePackageTests(unittest.TestCase):
                 self.assertIn(PREFIX + "windows/mysql_openssl.py", archive.namelist())
                 self.assertIn(PREFIX + "windows/acquire_mysql_openssl.ps1", archive.namelist())
                 self.assertIn(PREFIX + "windows/tls_backend_experiment.py", archive.namelist())
+                self.assertIn(PREFIX + "windows/schannel_candidate.py", archive.namelist())
                 for name in ("LICENSE.md", "COMMERCIAL-LICENSE.md", "THIRD_PARTY_NOTICES.md",
                              "licenses/LGPL-3.0.txt", "licenses/GPL-3.0.txt",
                              "licenses/Apache-2.0.txt", "licenses/Python-3.12.txt",
