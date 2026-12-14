@@ -14,7 +14,7 @@ x64 and PyInstaller 6.22.3. Its staged inventory contains the following
 Qt/PySide-related files. “Source candidate” names a version-pinned archive in
 the separate local source candidate ZIP; it is not a binary-to-source match.
 
-| Distributed file(s) | Package recorded by installed `RECORD` | Qt component / source candidate | License evidence | Binary-to-source match |
+| Observed raw-stage file(s) | Package recorded by installed `RECORD` | Qt component / source candidate | License evidence | Binary-to-source match |
 | --- | --- | --- | --- | --- |
 | `PySide6/Qt6Core.dll`, `Qt6Gui.dll`, `Qt6Widgets.dll`, `Qt6Network.dll` | `PySide6_Essentials` 6.9.3 | Qt Base 6.9.3 candidate | Wheel metadata: `LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`; applicable option per binary unresolved | No |
 | `PySide6/Qt6Svg.dll` | `PySide6_Essentials` 6.9.3 | Qt SVG 6.9.3 candidate | Same unresolved wheel expression; component-specific route not established | No |
@@ -25,8 +25,14 @@ the separate local source candidate ZIP; it is not a binary-to-source match.
 | `plugins/imageformats/qicns.dll`, `qtga.dll`, `qtiff.dll`, `qwbmp.dll`, `qwebp.dll` | `PySide6_Essentials` 6.9.3 | Qt Image Formats 6.9.3 candidate | Component-specific Qt/third-party terms not established | No |
 | `plugins/imageformats/qsvg.dll`, `plugins/iconengines/qsvgicon.dll` | `PySide6_Essentials` 6.9.3 | Qt SVG 6.9.3 candidate | Component-specific Qt route not established | No |
 | `plugins/generic/qtuiotouchplugin.dll`, `plugins/networkinformation/qnetworklistmanager.dll`, `plugins/styles/qmodernwindowsstyle.dll` | `PySide6_Essentials` 6.9.3 | Qt Base 6.9.3 candidate | Component-specific Qt route not established | No |
-| `plugins/tls/qcertonlybackend.dll`, `qopensslbackend.dll`, `qschannelbackend.dll` | `PySide6_Essentials` 6.9.3 | Qt Base 6.9.3 candidate | Component-specific Qt route not established; OpenSSL DLLs are separate MySQL MSI files, not wheel files | No |
+| `plugins/tls/qcertonlybackend.dll`, `qschannelbackend.dll` | `PySide6_Essentials` 6.9.3 | Qt Base 6.9.3 candidate | Component-specific Qt route not established | No |
 | `PySide6/opengl32sw.dll` | `PySide6_Essentials` 6.9.3 | Mesa 11.2.2 candidate; Qt attribution identifies Mesa/llvmpipe | Qt attribution lists MIT and Boost Software License 1.0 materials; exact binary/build mapping not established | No |
+
+The table describes the full PyInstaller-collected set in run 49139844421.
+The later Schannel experiment and selected packaging configuration exclude
+`plugins/tls/qopensslbackend.dll` and the separate MySQL MSI OpenSSL 3.5.9
+DLLs from the Windows release payload. They remain visible in build provenance
+as collected inputs, not in the selected release inventory.
 
 The source and staging paths for these package-record matches are in the
 preserved provenance artifact; the pip report records the PyPI source and a
@@ -111,12 +117,12 @@ complete distribution material:
   the actual wheel files and their SHA-256/RECORD; source commit identifiers,
   patches and build/configuration records for the released binaries; and all
   applicable component license and attribution texts.
-- **MySQL / OpenSSL:** the exact MSI component inventory and OpenSSL notices
-  for the bundled 3.5.9 DLLs, plus OpenSSL source revision/archive, patches,
-  build flags and compiler/toolchain records if maintained by the upstream
-  producer. The current MSI notice observed in the prior audit referred to
-  OpenSSL 3.0, so it must not be treated as a version-specific notice for
-  these 3.5.9 files without clarification.
+- **MySQL / OpenSSL:** the selected Windows release payload excludes the
+  MySQL-sourced OpenSSL 3.5.9 DLLs. If a future distribution includes them,
+  obtain the exact MSI component inventory and OpenSSL notices, source
+  revision/archive, patches, build flags, and compiler/toolchain records from
+  the upstream producer. The previously observed MSI notice referred to
+  OpenSSL 3.0 and must not be treated as a version-specific notice for 3.5.9.
 - **License texts:** confirm the license option applicable to every shipped
   Qt/PySide component. If a GPL-2.0 route is selected, obtain the full
   applicable GPL-2.0 text and any Qt/PySide exceptions/notices; this repository
@@ -131,21 +137,24 @@ select a license path or establish compliance.
 
 ## Qt OpenSSL and Windows Schannel option
 
-In the PR #6 candidate TOCs, `qopensslbackend.dll` comes from the PySide6
-wheel, while `libcrypto-3-x64.dll` and `libssl-3-x64.dll` came from the MySQL
-installation on the runner. This distinguishes the Qt plugin from its
-separately packaged OpenSSL runtime libraries. The candidate also contains
-`qschannelbackend.dll`.
+The Windows CI experiment in run
+[49312352569](https://github.com/Kuattt/LogicSpace-/actions/runs/49312352569)
+tested an isolated package with `qopensslbackend.dll`,
+`libcrypto-3-x64.dll`, and `libssl-3-x64.dll` removed. Qt Network selected
+Schannel by default and completed HTTPS with certificate validation enabled.
+The package retained `qschannelbackend.dll` and CPython's separate
+`libcrypto-3.dll` / `libssl-3.dll` runtime. Python `urllib` updater HTTPS,
+portable startup, installer payload verification, and user-data preservation
+also passed; 416 Windows tests passed with one skip.
 
-Qt documents that a Windows application may ship the Schannel backend without
-the Qt OpenSSL backend and its external OpenSSL DLLs when the extra OpenSSL
-features are not needed. LogicSpace currently has no direct QtNetwork TLS use
-identified by source search, but that observation is not a functional
-compatibility test. Do not remove binaries or change backend selection until
-a Windows test exercises the intended Qt TLS behavior, verifies the active
-backend and HTTPS operation, and checks that no LogicSpace feature depends on
-the OpenSSL-only behavior. Python `urllib` updater traffic is a separate
-runtime path and must also be tested independently.
+PR #6 now selects this Schannel composition for the standard Windows release
+ZIP and installer rather than producing a parallel variant. Check the
+standard-package CI result on the resulting PR commit before treating its
+ordinary artifacts as validated release candidates. Run 49312352569 used a
+Windows Server 2022 hosted runner and does not establish desktop Windows
+10/11 compatibility.
+The result is technical evidence only; Qt/PySide6 licensing and
+binary-to-source correspondence remain unresolved.
 
 See [Qt TLS backend packaging guidance](https://doc.qt.io/qt-6/ssl.html).
 

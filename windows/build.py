@@ -14,17 +14,11 @@ import shutil
 import struct
 import subprocess
 import sys
-import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from release_document_manifest import (
-    document_paths,
-    verify_directory as verify_release_document_directory,
-    verify_zip as verify_release_document_zip,
-    verify_zip_markdown,
-)
+from release_document_manifest import document_paths, verify_directory as verify_release_document_directory
 from version import APP_VERSION
 from windows.mysql_openssl import validate_acquisition_record, verify_provenance_sources
 
@@ -182,81 +176,19 @@ def attach_mysql_openssl_evidence(evidence):
 
 
 def package():
-    """Package a verified Windows stage; may run on Linux with native makensis."""
-    compiler = find_makensis()
-    os.environ["LOGICSPACE_NSIS_COMPILER"] = str(compiler)
-    icon = BUILD / "logicspace.ico"
-    make_icon(ROOT / "resources" / "logicspace.png", icon)
-    verify_stage(STAGE)
-    OUTPUT.mkdir(parents=True, exist_ok=True)
-    portable = OUTPUT / "LogicSpace-Windows-x64.zip"
-    with zipfile.ZipFile(portable, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-        for path in sorted(STAGE.rglob("*")):
-            if path.is_file():
-                archive.write(path, "LogicSpace/" + path.relative_to(STAGE).as_posix())
-    with zipfile.ZipFile(portable) as archive:
-        bad = archive.testzip()
-        if bad:
-            raise ValueError(f"Portable archive has a damaged member: {bad}")
-        if "LogicSpace/LogicSpace.exe" not in archive.namelist():
-            raise ValueError("Portable archive does not contain LogicSpace.exe")
-    verify_release_document_zip(portable, "windows", "LogicSpace", ROOT)
-    verify_zip_markdown(portable, "LogicSpace", RELEASE_DOCUMENTS)
-
-    installer = OUTPUT / "LogicSpace-Setup.exe"
-    template = (ROOT / "windows" / "LogicSpace.nsi.in").read_text(encoding="utf-8")
-    def literal(path):
-        value = str(path)
-        if '"' in value or '$' in value:
-            raise ValueError("NSIS source paths cannot contain quotes or dollar signs")
-        return value
-    files = [path for path in sorted(STAGE.rglob("*")) if path.is_file()]
-    install_commands = []
-    for path in files:
-        relative = path.relative_to(STAGE)
-        destination = "\\".join(relative.parent.parts)
-        install_commands.append(f'  SetOutPath "$INSTDIR{chr(92) + destination if destination else ""}"')
-        install_commands.append(f'  File "{literal(path)}"')
-    uninstall_commands = [f'  Delete "$INSTDIR\\{literal(path.relative_to(STAGE)).replace(os.sep, chr(92))}"'
-                          for path in files]
-    directories = sorted((path.relative_to(STAGE) for path in STAGE.rglob("*") if path.is_dir()),
-                         key=lambda path: (len(path.parts), str(path)), reverse=True)
-    remove_dirs = [f'  RMDir "$INSTDIR\\{literal(path).replace(os.sep, chr(92))}"' for path in directories]
-    script = (template.replace("@VERSION4@", VERSION + ".0")
-             .replace("@VERSION@", VERSION)
-             .replace("@OUTPUT@", literal(installer))
-             .replace("@ICON@", literal(icon))
-             .replace("@INSTALL_FILES@", "\n".join(install_commands))
-             .replace("@UNINSTALL_FILES@", "\n".join(uninstall_commands))
-             .replace("@REMOVE_DIRS@", "\n".join(remove_dirs)))
-    script_path = BUILD / "LogicSpace.generated.nsi"
-    script_path.write_text(script, encoding="utf-8")
-    subprocess.run([str(compiler), str(script_path)], cwd=ROOT, check=True)
-    if not installer.is_file() or installer.stat().st_size < 1024:
-        raise ValueError("NSIS did not produce a valid installer executable")
-    with installer.open("rb") as stream:
-        if stream.read(2) != b"MZ":
-            raise ValueError("NSIS did not produce a valid installer executable")
-    write_readme(OUTPUT / "README-Windows.txt")
-    (OUTPUT / "SHA256SUMS.txt").write_text(
-        "".join(f"{digest(path)}  {path.name}\n" for path in (installer, portable)),
-        encoding="ascii",
-    )
-    for path in (installer, portable):
-        print(f"{path}: {path.stat().st_size} bytes, SHA-256 {digest(path)}")
-
-    # Keep provenance outside the onedir stage so evidence does not alter the
-    # application payload or either distribution.  CI uploads this directory.
-    from windows.provenance import collect, finalize_evidence
-    work = BUILD / "work" / "LogicSpace"
+    """Build the single standard Windows payload using Qt's Schannel backend."""
     evidence = OUTPUT / "provenance"
-    collect(
-        STAGE, evidence,
-        pip_report=os.environ.get("LOGICSPACE_PIP_INSTALL_REPORT"),
-        portable_zip=portable, installer_exe=installer,
-        toc_root=work, build_root=ROOT,
-    )
-    attach_mysql_openssl_evidence(evidence)
+    if not (evidence / "staging-manifest.json").is_file():
+        from windows.provenance import collect
+        collect(
+            STAGE, evidence,
+            pip_report=os.environ.get("LOGICSPACE_PIP_INSTALL_REPORT"),
+            toc_root=BUILD / "work" / "LogicSpace", build_root=ROOT,
+        )
+        attach_mysql_openssl_evidence(evidence)
+    from windows.schannel_release import build_release
+    build_release(OUTPUT, STAGE, evidence)
+    from windows.provenance import finalize_evidence
     finalize_evidence(evidence)
 
 

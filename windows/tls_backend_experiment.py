@@ -143,7 +143,7 @@ def child_updater(app_root: Path) -> dict:
         kernel32.GetModuleFileNameW.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_wchar), ctypes.c_uint32]
         kernel32.GetModuleFileNameW.restype = ctypes.c_uint32
 
-        def is_candidate_library(name: str) -> bool:
+        def is_release_library(name: str) -> bool:
             module = kernel32.GetModuleHandleW(name)
             if not module:
                 return False
@@ -156,12 +156,12 @@ def child_updater(app_root: Path) -> dict:
             except ValueError:
                 return False
 
-        openssl_from_candidate = is_candidate_library("libssl-3.dll") and is_candidate_library("libcrypto-3.dll")
+        openssl_from_release = is_release_library("libssl-3.dll") and is_release_library("libcrypto-3.dll")
         return {"https_passed": True, "release_tag": release.tag,
                 "update_available": newer is not None,
                 "automatic_install_supported": AUTO_INSTALL_SUPPORTED,
                 "python_openssl": ssl.OPENSSL_VERSION,
-                "openssl_runtime_from_candidate": openssl_from_candidate,
+                "openssl_runtime_from_release": openssl_from_release,
                 "default_cert_validation": "CERT_REQUIRED" if ssl.create_default_context().verify_mode == ssl.CERT_REQUIRED else "UNKNOWN",
                 "exception": None}
     except Exception as error:  # Report errors as experiment data; don't relabel as a pass.
@@ -174,7 +174,7 @@ def child_updater(app_root: Path) -> dict:
             pass
 
 
-def extract_candidate(portable: Path, destination: Path) -> None:
+def extract_release(portable: Path, destination: Path) -> None:
     with zipfile.ZipFile(portable) as archive:
         damaged = archive.testzip()
         if damaged:
@@ -182,19 +182,38 @@ def extract_candidate(portable: Path, destination: Path) -> None:
         safe_extract(archive, destination)
 
 
-def experiment(portable: Path, output: Path, candidate_portable: Path,
-               candidate_manifest_path: Path) -> dict:
+def experiment(portable: Path, output: Path, manifest_path: Path) -> dict:
     if os.name != "nt":
         raise RuntimeError("This experiment requires a native Windows runner")
     portable = portable.resolve()
-    candidate_portable = candidate_portable.resolve()
-    candidate_manifest = json.loads(candidate_manifest_path.read_text(encoding="utf-8"))
-    from windows.schannel_candidate import verify_candidate_zip, verify_production_zip
-    verify_candidate_zip(candidate_portable, candidate_manifest)
-    verify_production_zip(portable, candidate_manifest["source_files"])
+    manifest_path = manifest_path.resolve()
+    release_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    from windows.schannel_release import verify_release_artifacts, verify_release_zip
+    verify_release_artifacts(portable.parent, release_manifest)
+    verify_release_zip(portable, release_manifest)
+    if sha256(portable) != release_manifest["artifacts"][portable.name]["sha256"]:
+        raise ValueError("Windows Portable ZIP differs from its package manifest")
     repo = ROOT
+    release_files = release_manifest["release_files"]
+    excluded_files = release_manifest["removed_files"]
+    qt_backend_relative = release_manifest["tls"]["qt_backend"]
+    python_openssl_files = release_manifest["tls"]["python_openssl_files"]
+    with tempfile.TemporaryDirectory(prefix="logicspace-tls-release-") as release_dir:
+        extracted = Path(release_dir)
+        extract_release(portable, extracted)
+        app_root = extracted / "LogicSpace"
+        env = windows_test_environment(app_root, repo)
+        qt = run_child(["--child-qt", str(app_root), "default"], env)
+        suite = run_child(["--child-suite", str(app_root), "schannel"], env, 240)
+        startup = app_startup(extracted)
+        updater = updater_check(app_root, env)
+
+    excluded_names = {PurePosixPath(name).name.casefold() for name in QT_OPENSSL_FILES}
+    all_absent = not any(PurePosixPath(name).name.casefold() in excluded_names for name in release_files)
+    schannel_present = qt_backend_relative in release_files
+    python_openssl_present = all(name in release_files for name in python_openssl_files)
     report = {
-        "schema": "logicspace-windows-tls-backend-experiment-v1",
+        "schema": "logicspace-windows-schannel-release-validation-v1",
         "logicspace_version": APP_VERSION,
         "runner": {"runs_on": "windows-2022",
                    "image_os": os.environ.get("ImageOS", "UNKNOWN"),
@@ -202,115 +221,38 @@ def experiment(portable: Path, output: Path, candidate_portable: Path,
                    "windows": platform.win32_ver(), "machine": platform.machine(),
                    "python": platform.python_version()},
         "portable_zip": {"sha256": sha256(portable), "bytes": portable.stat().st_size},
-        "schannel_candidate_zip": {
-            "sha256": sha256(candidate_portable), "bytes": candidate_portable.stat().st_size,
-            "installer": candidate_manifest["artifacts"]["LogicSpace-Setup-schannel.exe"],
-            "manifest": candidate_manifest_path.name,
-        },
-        "package_comparison": {
-            "production_file_count": len(candidate_manifest["source_files"]),
-            "schannel_file_count": len(candidate_manifest["candidate_files"]),
-            "removed_file_count": len(candidate_manifest["removed_files"]),
-            "portable_size_delta_bytes": candidate_portable.stat().st_size - portable.stat().st_size,
-            "production_installer_size_bytes": candidate_manifest["production_installer"]["size"],
-            "schannel_installer_size_bytes": candidate_manifest["artifacts"]["LogicSpace-Setup-schannel.exe"]["size"],
-            "installer_size_delta_bytes": (
-                candidate_manifest["artifacts"]["LogicSpace-Setup-schannel.exe"]["size"] -
-                candidate_manifest["production_installer"]["size"]),
-        },
+        "package_manifest": {"filename": manifest_path.name, "sha256": sha256(manifest_path)},
+        "installer": release_manifest["artifacts"].get("LogicSpace-Setup.exe"),
+        "package_composition": {"release_file_count": len(release_files),
+                                "removed_qt_openssl_file_count": len(excluded_files),
+                                "excluded_qt_openssl_files": excluded_files},
         "qt_https_url": HTTPS_URL,
         "certificate_policy": "Default verification; no ignoreSslErrors or custom trust override",
+        "qt_network": qt,
+        "windows_test_suite": suite,
+        "portable_app_startup": startup,
+        "python_urllib_updater": updater,
+        "qschannel_backend_present": schannel_present,
+        "python_openssl_files_present": python_openssl_present,
+        "qt_openssl_files_absent": all_absent,
     }
-
-    with tempfile.TemporaryDirectory(prefix="logicspace-tls-baseline-") as baseline_dir, \
-            tempfile.TemporaryDirectory(prefix="logicspace-tls-schannel-") as isolated_dir:
-        baseline = Path(baseline_dir)
-        isolated = Path(isolated_dir)
-        extract_candidate(portable, baseline)
-        extract_candidate(candidate_portable, isolated)
-        baseline_app = baseline / "LogicSpace"
-        isolated_app = isolated / "LogicSpace"
-
-        baseline_env = windows_test_environment(baseline_app, repo)
-        isolated_env = windows_test_environment(isolated_app, repo)
-
-        report["baseline"] = {
-            "default_qt": run_child(["--child-qt", str(baseline_app), "default"], baseline_env),
-            "forced_schannel_qt": run_child(["--child-qt", str(baseline_app), "schannel"], baseline_env),
-            "windows_test_suite": run_child(["--child-suite", str(baseline_app), "default"], baseline_env, 240),
-            "portable_app_startup": app_startup(baseline),
-            "python_urllib_updater": updater_check(baseline_app, baseline_env),
-        }
-
-        removed = [{"archive_path": "LogicSpace/" + item["path"],
-                    "sha256": item["sha256"], "bytes": item["size"]}
-                   for item in candidate_manifest["removed_files"]]
-        schannel_relative = candidate_manifest["tls"]["qt_backend"]
-        schannel_path = isolated_app / Path(*PurePosixPath(schannel_relative).parts)
-        python_openssl_present = all(
-            (isolated_app / Path(*PurePosixPath(name).parts)).is_file()
-            for name in candidate_manifest["tls"]["python_openssl_files"])
-        report["experimental"] = {
-            "removed_qt_openssl_files": removed,
-            "all_target_files_absent": len(removed) == len(QT_OPENSSL_FILES) and all(
-                not (isolated / Path(*PurePosixPath(name).parts)).exists()
-                for name in QT_OPENSSL_FILES),
-            "qschannel_backend_present": schannel_path.is_file(),
-            "python_openssl_files_present": python_openssl_present,
-            "default_qt": run_child(["--child-qt", str(isolated_app), "default"], isolated_env),
-            "windows_test_suite": run_child(["--child-suite", str(isolated_app), "schannel"], isolated_env, 240),
-            "portable_app_startup": app_startup(isolated),
-            "python_urllib_updater": updater_check(isolated_app, isolated_env),
-        }
-
-    baseline = report["baseline"]
-    experimental = report["experimental"]
-    schannel = report["baseline"]["forced_schannel_qt"]
-    baseline_established = all((
-        baseline["default_qt"].get("https_passed") is True,
-        baseline["windows_test_suite"].get("passed") is True,
-        baseline["portable_app_startup"].get("passed") is True,
-        baseline["python_urllib_updater"].get("https_passed") is True,
-        baseline["python_urllib_updater"].get("openssl_runtime_from_candidate") is True,
-        baseline["python_urllib_updater"].get("default_cert_validation") == "CERT_REQUIRED",
-    ))
     required = (
-        baseline["default_qt"].get("https_passed") is True,
-        schannel.get("active_backend_after_request") == "schannel" and schannel.get("https_passed") is True,
-        experimental["all_target_files_absent"] is True,
-        experimental["qschannel_backend_present"] is True,
-        experimental["python_openssl_files_present"] is True,
-        experimental["default_qt"].get("active_backend_after_request") == "schannel",
-        experimental["default_qt"].get("https_passed") is True,
-        baseline["windows_test_suite"].get("passed") is True,
-        experimental["windows_test_suite"].get("passed") is True,
-        baseline["portable_app_startup"].get("passed") is True,
-        experimental["portable_app_startup"].get("passed") is True,
-        baseline["python_urllib_updater"].get("https_passed") is True,
-        baseline["python_urllib_updater"].get("openssl_runtime_from_candidate") is True,
-        experimental["python_urllib_updater"].get("https_passed") is True,
-        experimental["python_urllib_updater"].get("openssl_runtime_from_candidate") is True,
-        baseline["python_urllib_updater"].get("default_cert_validation") == "CERT_REQUIRED",
-        experimental["python_urllib_updater"].get("default_cert_validation") == "CERT_REQUIRED",
+        report["qt_openssl_files_absent"] is True,
+        report["qschannel_backend_present"] is True,
+        report["python_openssl_files_present"] is True,
+        qt.get("active_backend_after_request") == "schannel",
+        qt.get("https_passed") is True,
+        qt.get("certificate_validation_enabled") is True,
+        suite.get("passed") is True,
+        startup.get("passed") is True,
+        updater.get("https_passed") is True,
+        updater.get("openssl_runtime_from_release") is True,
+        updater.get("default_cert_validation") == "CERT_REQUIRED",
     )
     report["required_checks_passed"] = all(required)
-    qt_network_tests = (baseline["forced_schannel_qt"], experimental["default_qt"])
-    network_inconclusive = any(
-        not result.get("https_passed") and result.get("selection_succeeded") is not False and
-        "schannel" in result.get("available_backends", []) and
-        not result.get("ssl_errors") and not result.get("http_completed")
-        for result in qt_network_tests
-    )
-    updater_inconclusive = any(not item.get("https_passed") for item in (
-        baseline["python_urllib_updater"], experimental["python_urllib_updater"]))
-    report["recommendation"] = (
-        "UNKNOWN" if (not baseline_established or not experimental["all_target_files_absent"] or
-                      network_inconclusive or updater_inconclusive)
-        else "SCHANNEL VIABLE" if all(required)
-        else "KEEP OPENSSL"
-    )
+    report["recommendation"] = "SCHANNEL VIABLE" if all(required) else "REJECT"
     report["limitations"] = [
-        "The Schannel package is an isolated CI candidate derived from the verified production stage; production outputs are not modified.",
+        "The release package was tested on a Windows Server 2022 hosted runner, not desktop Windows 10/11 installations.",
         "HTTPS uses the public GitHub API and therefore depends on runner network availability.",
         "The test suite and executable startup smoke test do not replace manual testing on end-user Windows configurations.",
         "The result is technical evidence only and does not determine licensing or source correspondence.",
@@ -428,8 +370,7 @@ def child_updater_entry(app_root: Path) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("portable", nargs="?", type=Path)
-    parser.add_argument("--candidate-zip", type=Path)
-    parser.add_argument("--candidate-manifest", type=Path)
+    parser.add_argument("--manifest", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--child-qt", nargs=2, metavar=("APP_ROOT", "BACKEND"))
     parser.add_argument("--child-suite", nargs=2, metavar=("APP_ROOT", "BACKEND"))
@@ -444,13 +385,13 @@ def main() -> int:
     if args.child_updater:
         print(json.dumps(child_updater_entry(args.child_updater)))
         return 0
-    if args.portable is None or args.output is None or not args.candidate_zip or not args.candidate_manifest:
-        parser.error("production ZIP, candidate ZIP, candidate manifest and --output are required")
-    report = experiment(args.portable, args.output, args.candidate_zip, args.candidate_manifest)
+    if args.portable is None or args.output is None or args.manifest is None:
+        parser.error("Windows release ZIP, package manifest and --output are required")
+    report = experiment(args.portable, args.output, args.manifest)
     print(json.dumps({"recommendation": report["recommendation"],
                       "required_checks_passed": report["required_checks_passed"],
                       "output": args.output.as_posix()}))
-    return 0
+    return 0 if report["required_checks_passed"] is True else 1
 
 
 if __name__ == "__main__":

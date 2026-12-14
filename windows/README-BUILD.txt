@@ -9,8 +9,12 @@ Build on Windows 10/11 x64 with 64-bit Python 3.12 and NSIS 3 installed.
   .venv\Scripts\python.exe windows\build.py
 
 The build writes dist\windows\LogicSpace-Windows-x64.zip,
-LogicSpace-Setup.exe, SHA256SUMS.txt and README-Windows.txt. Both packages use
-the same PyInstaller onedir stage under build\windows\dist\LogicSpace.
+LogicSpace-Setup.exe, windows-package-manifest.json, SHA256SUMS.txt and
+README-Windows.txt. The release manifest records the filtered package
+inventory, the three excluded Qt OpenSSL files, PyInstaller TOC inventory
+hash, and artifact hashes. Both packages use the same verified Schannel
+release stage derived from the PyInstaller onedir stage under
+build\windows\dist\LogicSpace.
 The build removes copies of Microsoft Visual C++ and UCRT runtime DLLs.
 Users need the official Microsoft Visual C++ Redistributable x64 installed
 separately before launch. A separate Qt/PySide6 source companion can be

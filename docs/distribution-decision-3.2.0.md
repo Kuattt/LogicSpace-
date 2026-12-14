@@ -1,7 +1,7 @@
 # LogicSpace 3.2.0 — Distribution decision record
 
 **Status:** technical evidence for owner and specialist review; not a legal opinion.
-**Prepared against:** PR #6, commit `1e9ba590312f0aa6ac652843651bacbc4795472c`.
+**Updated for:** PR #6, Schannel payload promotion after Windows run `49312352569`.
 **Public release:** none. PR #6 remains open; no 3.2.0 tag or release was created.
 
 This record summarizes the decision-relevant evidence. The file-level Windows
@@ -11,11 +11,21 @@ and [`third-party-provenance-3.2.0.md`](third-party-provenance-3.2.0.md).
 
 ## Confirmed facts
 
-- CI for this commit passed on Ubuntu, Website, and Windows x64. Windows run
-  [49148238600](https://github.com/Kuattt/LogicSpace-/actions/runs/49148238600)
-  acquired the pinned MySQL MSI, built the Portable ZIP and installer, verified
-  their payloads, and uploaded distribution and provenance artifacts
-  separately. These are CI candidates, not public release assets.
+- The Windows Schannel packaging experiment passed in run
+  [49312352569](https://github.com/Kuattt/LogicSpace-/actions/runs/49312352569)
+  on commit `5a0942cfeba83aceb81b214a3e8975af46c03df2`. Qt Network used
+  Schannel for HTTPS with certificate validation enabled; the tested package
+  omitted `qopensslbackend.dll`, `libcrypto-3-x64.dll`, and
+  `libssl-3-x64.dll`, while retaining `qschannelbackend.dll` and CPython's
+  separate OpenSSL DLLs. The Windows suite passed 416 tests with one skip;
+  portable and installed application startup, installer payload verification,
+  and user-data preservation passed. The updater's Python `urllib` HTTPS test
+  also passed. This was a separate CI candidate, not a public release asset.
+- PR #6 now selects that Schannel composition for the standard Windows ZIP
+  and installer instead of building a second variant. Its Windows job builds
+  and validates the standard outputs; check the result and artifact hashes on
+  the resulting PR commit before treating them as validated release
+  candidates. No public 3.2.0 assets exist.
 - The build input is MySQL Community Server 8.4.13 x64 MSI from
   `https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.13-winx64.msi`, SHA-256
   `5d568c5d6525a0297c20ea3293ec221973413026ed763503237b953d5de77c37`.
@@ -27,9 +37,13 @@ and [`third-party-provenance-3.2.0.md`](third-party-provenance-3.2.0.md).
   expected SHA-256 values and the staged files and PyInstaller TOC entries.
   Binary strings identify OpenSSL 3.5.9. The exact OpenSSL source revision,
   patches, build configuration, toolchain, and FIPS status remain unknown.
-- The Windows candidate contains Qt 6.9.3, PySide6-Essentials 6.9.3,
-  shiboken6 6.9.3, and the modules/plugins listed in the companion inventory.
-  Installed package records identify package-file relationships. The Qt
+  They are retained in build provenance only and removed from the selected
+  Windows release payload.
+- The recorded raw Windows PyInstaller stage contains Qt 6.9.3,
+  PySide6-Essentials 6.9.3, shiboken6 6.9.3, and the modules/plugins listed
+  in the companion inventory. The selected release payload removes the three
+  Qt OpenSSL files described above. Installed package records identify
+  package-file relationships. The Qt
   source candidate archive is intact (SHA-256
   `a5ed880900ff8e1fb1ba2b323d3bf0d0e9b1f994ec9de5577d6ed84113d9736e`) and
   contains Qt Base, Qt Image Formats, Qt SVG, PySide `pyside-setup`, and Mesa
@@ -71,7 +85,7 @@ candidates are not matched to the shipped binaries by build records.
 | PySide6-Essentials 6.9.3 (`.pyd`, `pyside6.abi3.dll`) | Wheel metadata and `pyside-setup` source state `LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only` (and Qt Commercial is present in source declarations). | Full notices/source/replacement materials for the selected route; GPL texts and Qt exception where applicable. | Exact wheel bytes/hash, per-file license map, binary/source build correspondence, and selected licensing route. |
 | Shiboken6 6.9.3 (`.pyd`, `.abi3.dll`) | Its source declaration and wheel metadata state the same open-source alternatives; no route is selected by this audit. | Corresponding materials for the confirmed route, separately checked for Shiboken. | Exact wheel bytes/hash and build/source correspondence; confirmation of applicable route and notices. |
 | Mesa software renderer `opengl32sw.dll` | Qt attribution material identifies Mesa/llvmpipe and permissive license texts; the source archive contains Mesa 11.2.2. | Preserve the exact Mesa and included third-party notices required for the actual binary. | Exact Mesa binary version/build, source correspondence, and per-binary third-party inventory. |
-| Qt TLS plugins (`qopensslbackend`, `qschannelbackend`, `qcertonlybackend`) | The Windows candidate includes all three. The OpenSSL backend dynamically resolves the separately staged OpenSSL DLLs. | Qt plugin notices/source follow the confirmed Qt licensing route; OpenSSL materials are separate. | Active backend and feature use were not tested in a real Windows Schannel experiment. |
+| Qt TLS plugins (`qschannelbackend`, `qcertonlybackend`) | Run 49312352569 confirmed Schannel as the active backend in its isolated package. The selected standard payload excludes `qopensslbackend` and the two Qt OpenSSL 3.5.9 DLLs. | Qt plugin notices/source follow the confirmed Qt licensing route. CPython OpenSSL remains a separate runtime dependency. | Verify this PR's standard-package CI result; desktop Windows 10/11 testing remains outstanding. |
 
 The current runtime inventory does not identify a separately named Qt GPL-only
 add-on such as Qt Quick 3D or Qt Virtual Keyboard. This is not a definitive
@@ -107,27 +121,28 @@ commercial agreement was evidenced in this review.
 
 ## Schannel experiment status
 
-**Not performed.** This audit ran on Linux and found no `pwsh`, Windows
-PowerShell, Wine, or Windows host. Existing Windows CI evidence shows the
-candidate carries both Qt OpenSSL and Schannel plugins; it does not show which
-backend a live Qt TLS request selects. Static source review found no direct
-LogicSpace Qt TLS call and the updater uses Python `urllib`, but that is not a
-runtime test.
+The controlled Windows CI experiment completed in run `49312352569` on
+Windows Server 2022. Its isolated package used Schannel by default, completed
+an HTTPS request with certificate validation enabled, and launched the app.
+The Windows suite passed 416 tests with no failures or errors and one skip.
+Python `urllib` used the separate CPython OpenSSL 3.0.16 runtime and completed
+its HTTPS updater request. Installer payload hashes and user-data preservation
+checks passed. The run retains the experiment report and package manifests in
+CI artifacts.
 
-Do not remove `qopensslbackend.dll` or either OpenSSL DLL on this evidence.
-The controlled Windows test should compare an unchanged baseline against an
-isolated copy with `qopensslbackend.dll` and the Qt-specific
-`libcrypto-3-x64.dll` / `libssl-3-x64.dll` removed. Retain Python's separate
-`libcrypto-3.dll` / `libssl-3.dll` runtime files. Record
-`QSslSocket::activeBackend()` and successful certificate-validated HTTPS
-requests through Qt Network in both configurations, then separately exercise
-the real updater path through Python `urllib`. Also test startup and core GUI
-functions. Only a passing comparison can support a future packaging decision;
-it does not resolve license or source correspondence.
+The exact three-file removal is selected for standard Windows packaging:
+`qopensslbackend.dll`, `libcrypto-3-x64.dll`, and `libssl-3-x64.dll` are
+excluded; `qschannelbackend.dll` and Python's `libcrypto-3.dll` /
+`libssl-3.dll` remain. Run 49312352569 tested the isolated candidate; check
+the standard-package workflow result on the resulting PR commit separately.
+The experiment does not establish compatibility on desktop Windows 10/11 or
+resolve Qt licensing or source correspondence.
 
-## OpenSSL upstream evidence still required
+## OpenSSL upstream evidence
 
-Request from the MySQL package producer or other authoritative upstream:
+The selected Windows release payload excludes the MySQL-sourced OpenSSL 3.5.9
+DLLs. The following evidence is still needed if a future distribution
+includes them; it is not a current payload requirement:
 
 1. OpenSSL 3.5.9 source archive or exact commit corresponding to these MSI DLLs.
 2. Patch set and source/build manifest linking that source to the binaries.
@@ -153,22 +168,24 @@ and the [Apache License 2.0 text](https://www.apache.org/licenses/LICENSE-2.0).
 3. Obtain the exact Qt/PySide build-specific SBOM, wheel and build records; map
    each shipped file to its source, license, third-party notices, and
    corresponding source.
-4. Resolve OpenSSL 3.5.9 source/build provenance and the version-specific
-   MySQL MSI notices, or retain the issue as unresolved and do not represent
-   the source materials as corresponding.
-5. If relying on LGPL replacement, complete the functional Windows
-   replacement/relink test and publish usable instructions and required
-   materials. If considering Schannel-only packaging, first complete the
-   controlled before/after Windows compatibility experiment above.
+4. Keep the Qt OpenSSL 3.5.9 DLLs excluded. If a future release includes
+   them, first resolve their source/build provenance and version-specific
+   MySQL MSI notices; do not represent source materials as corresponding
+   without evidence.
+5. If relying on LGPL replacement, complete the functional modified-library
+   replacement/relink test and provide usable instructions and required
+   materials. The Schannel experiment is complete on Windows Server 2022;
+   desktop Windows 10/11 validation remains necessary for the advertised
+   client platforms.
 6. Recheck the final release candidate's packaged notice/source files and
    hashes after the licensing decisions; current CI success does not certify
    licensing completeness.
 
 ## Decision
 
-**NOT READY for public distribution.** CI and the pinned MySQL MSI-to-staging
-chain are technically verified for this candidate. The applicable Qt/PySide6
-license route, exact corresponding source/build records, OpenSSL 3.5.9 source
-and notice evidence, and Windows replacement/Schannel runtime evidence remain
-open. This is a readiness assessment, not a determination that distribution
-would be lawful or unlawful.
+**NOT READY for public distribution.** The Schannel runtime test passed on the
+hosted Windows Server runner, and the Qt OpenSSL 3.5.9 DLLs are excluded from
+the selected payload. The promoted standard-package CI run, desktop Windows
+10/11 testing, applicable Qt/PySide6 license route, corresponding-source/build
+records, and specialist review remain open. This is a readiness assessment,
+not a determination that distribution would be lawful or unlawful.

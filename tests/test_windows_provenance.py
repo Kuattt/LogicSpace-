@@ -457,24 +457,12 @@ class WindowsProvenanceTests(unittest.TestCase):
               patch.object(windows_build, "STAGE", stage),
               patch.object(windows_build, "OUTPUT", output),
               patch.object(windows_build, "BUILD", build),
-              patch.object(windows_build, "find_makensis", return_value=Path("makensis")),
-              patch.object(windows_build, "make_icon"),
-              patch.object(windows_build, "verify_stage"),
-              patch.object(windows_build, "verify_release_document_zip"),
-              patch.object(windows_build, "verify_zip_markdown")):
-            def run(command, **kwargs):
-                if command[1:] == ["-VERSION"]:
-                    return Mock(returncode=1, stdout="", stderr="")
-                target = output / "LogicSpace-Setup.exe"
-                target.write_bytes(b"MZ" + b"x" * 2048)
-                return Mock(returncode=0, stdout="", stderr="")
-
-            with patch("subprocess.run", side_effect=run):
+              patch("windows.schannel_release.build_release") as build_release):
                 windows_build.package()
         provenance = json.loads((output / "provenance" / "dll-provenance.json").read_text())
         self.assertEqual(provenance["pyinstaller_toc"]["status"], "MISSING")
-        self.assertTrue((output / "LogicSpace-Windows-x64.zip").is_file())
-        self.assertTrue((output / "LogicSpace-Setup.exe").is_file())
+        self.assertTrue((output / "provenance" / "pyinstaller-toc-inventory.json").is_file())
+        build_release.assert_called_once()
 
     def test_installed_non_dll_payload_must_match_stage(self):
         self.stage.joinpath("example.dll").write_bytes(b"dll")
