@@ -54,7 +54,13 @@ try {
       discovered.add(await link.getAttribute('href'))
     }
   }
-  for (const href of discovered) assert.ok(routes.includes(href), `internal link ${href}`)
+  for (const href of discovered) {
+    if (routes.includes(href)) continue
+    assert.equal(href, '/THIRD_PARTY_NOTICES.txt', `unexpected internal link ${href}`)
+    const response = await page.request.get(base + href)
+    assert.equal(response.status(), 200, `HTTP ${href}`)
+    assert.match(await response.text(), /production runtime third-party notices/i)
+  }
 
   await page.goto(base + '/')
   for (const image of await page.locator('img').all()) await image.scrollIntoViewIfNeeded()

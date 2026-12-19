@@ -1,6 +1,6 @@
 # LogicSpace website
 
-This directory is the standalone React + TypeScript website for LogicSpace. It is separate from the Python desktop app. The currently published 3.1.0 download page lists the Linux source ZIP, Windows installer, Windows portable ZIP and Qt source asset from the matching GitHub Release. Version 3.2.0 is in preparation; keep the existing 3.1.0 asset URLs and checksums until a 3.2.0 release is actually published. Deploy a release update only after all corresponding assets have been published and checked.
+This directory is the standalone React + TypeScript website for LogicSpace. It is separate from the Python desktop app. The public download page lists the Linux source ZIP, Windows installer, Windows portable ZIP and SHA-256 values from the published 3.2.0 GitHub Release. The Qt source candidate from v3.1.0 remains labeled historical; its correspondence to the 3.2.0 Windows binaries is not established.
 
 ## Local development
 
@@ -50,4 +50,4 @@ No GitHub or Cloudflare tokens are required in the repository. This site uses no
 
 ## Source of product claims
 
-Release links and SHA-256 digests are in `src/content.ts`. Before production upload, check each URL and digest against the published release. The site describes the author-accepted LogicSpace license text as still marked for legal review and does not change the earlier v3.0.0 release.
+Release links and SHA-256 digests are in `src/content.ts`. The site describes the LogicSpace license and commercial terms as drafts for legal review and notes unresolved Qt/PySide6 licensing and binary-to-source correspondence. The earlier v3.1.0 release remains unchanged.

@@ -34,13 +34,28 @@ class VersionConsistencyTests(unittest.TestCase):
         self.assertEqual(lock["packages"][""]["dependencies"], package["dependencies"])
         self.assertEqual(lock["packages"][""]["devDependencies"], package["devDependencies"])
 
-    def test_website_downloads_still_target_published_3_1_0_assets(self):
+    def test_website_downloads_target_published_3_2_0_assets(self):
         source = (ROOT / "website/src/content.ts").read_text(encoding="utf-8")
-        self.assertIn("releases/tag/v3.1.0", source)
-        self.assertIn("releases/download/v3.1.0/LogicSpace-3.1.0-source.zip", source)
-        self.assertNotIn("releases/download/v3.2.0/", source)
+        self.assertIn("releases/tag/v3.2.0", source)
+        self.assertIn("releases/download/v3.2.0/LogicSpace-3.2.0-source.zip", source)
+        self.assertIn("releases/download/v3.2.0/LogicSpace-Setup.exe", source)
+        self.assertIn("releases/download/v3.2.0/LogicSpace-Windows-x64.zip", source)
+        self.assertIn("releases/download/v3.2.0/SHA256SUMS.txt", source)
+        self.assertIn(
+            "f4e6da864b3e556befb505276968ef73226340e0c57a3f1101968d80d0d70653",
+            source,
+        )
+        self.assertIn(
+            "634364591ea02e7aa19bc551cd6526bce676d7479189215df6fa8aeb3e187d2e",
+            source,
+        )
+        self.assertIn(
+            "b5274accd81cf97e9e2ac0512ba54399b085108da4338b95b34cabe0fb92db88",
+            source,
+        )
+        self.assertIn("releases/download/v3.1.0/Qt-sources-6.9.3.zip", source)
         app = (ROOT / "website/src/App.tsx").read_text(encoding="utf-8")
-        self.assertIn("3.2.0 is in release preparation and is not published", app)
+        self.assertIn("LogicSpace 3.2.0 is the latest release", app)
 
     def test_qt_source_manifest_records_logicspace_version_from_version_module(self):
         source = (ROOT / "windows/package_qt_sources.py").read_text(encoding="utf-8")

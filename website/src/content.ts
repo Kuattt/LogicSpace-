@@ -3,20 +3,20 @@ export type Localized = { en: string; ru: string }
 export const t = (en: string, ru: string): Localized => ({ en, ru })
 
 export const REPO = 'https://github.com/Kuattt/LogicSpace-'
-export const RELEASE = `${REPO}/releases/tag/v3.1.0`
-export const SOURCE_ZIP = `${REPO}/releases/download/v3.1.0/LogicSpace-3.1.0-source.zip`
-export const WINDOWS_SETUP = `${REPO}/releases/download/v3.1.0/LogicSpace-Setup.exe`
-export const WINDOWS_PORTABLE = `${REPO}/releases/download/v3.1.0/LogicSpace-Windows-x64.zip`
+export const RELEASE = `${REPO}/releases/tag/v3.2.0`
+export const SOURCE_ZIP = `${REPO}/releases/download/v3.2.0/LogicSpace-3.2.0-source.zip`
+export const WINDOWS_SETUP = `${REPO}/releases/download/v3.2.0/LogicSpace-Setup.exe`
+export const WINDOWS_PORTABLE = `${REPO}/releases/download/v3.2.0/LogicSpace-Windows-x64.zip`
 export const QT_SOURCES = `${REPO}/releases/download/v3.1.0/Qt-sources-6.9.3.zip`
-export const CHECKSUM_FILE = `${REPO}/releases/download/v3.1.0/SHA256SUMS.txt`
-export const SOURCE_ARCHIVE = `${REPO}/archive/refs/tags/v3.1.0.zip`
-export const GUIDE = `${REPO}/blob/v3.1.0/docs/detailed-guide.md`
-export const CHANGELOG = `${REPO}/blob/v3.1.0/CHANGELOG.md`
-export const SHA256 = '78a3ba53975f012a41e70e500f526d1e917ade9f24ea3271cd930f9ae52bf85f'
+export const CHECKSUM_FILE = `${REPO}/releases/download/v3.2.0/SHA256SUMS.txt`
+export const SOURCE_ARCHIVE = `${REPO}/archive/refs/tags/v3.2.0.zip`
+export const GUIDE = `${REPO}/blob/v3.2.0/docs/detailed-guide.md`
+export const CHANGELOG = `${REPO}/blob/v3.2.0/CHANGELOG.md`
+export const SHA256 = 'f4e6da864b3e556befb505276968ef73226340e0c57a3f1101968d80d0d70653'
 export const WINDOWS_SETUP_SHA256 =
-  'e24936de03464680f8459fd3318f4f809ddf1b2779fd7e3fb3f682dc6bf19f63'
+  '634364591ea02e7aa19bc551cd6526bce676d7479189215df6fa8aeb3e187d2e'
 export const WINDOWS_PORTABLE_SHA256 =
-  '527eb18711fc6643cc8de53f5516fa34f28e559e540ac12f70eb6bcbd8ddf22e'
+  'b5274accd81cf97e9e2ac0512ba54399b085108da4338b95b34cabe0fb92db88'
 export const QT_SOURCES_SHA256 = '7d07f2354f09a423939d3e3055541497d205ecbc9baa5cb3d0b703d646f387ac'
 
 export interface Feature {
@@ -270,8 +270,8 @@ export const docs: Doc[] = [
       {
         heading: t('Get the official archive', 'Скачайте официальный архив'),
         body: t(
-          'Use the latest published source ZIP on GitHub Releases. Extract it into a directory you own. The v3.1.0 source ZIP is the current Linux download.',
-          'Используйте опубликованный исходный ZIP на GitHub Releases. Распакуйте его в свой каталог. Текущая загрузка для Linux — исходный ZIP v3.1.0.',
+          'Use the latest published source ZIP on GitHub Releases. Extract it into a directory you own. The v3.2.0 source ZIP is the current Linux download.',
+          'Используйте опубликованный исходный ZIP на GitHub Releases. Распакуйте его в свой каталог. Текущая загрузка для Linux — исходный ZIP v3.2.0.',
         ),
       },
       {
@@ -303,8 +303,8 @@ export const docs: Doc[] = [
       {
         heading: t('Publication status', 'Статус публикации'),
         body: t(
-          'The v3.1.0 installer and portable ZIP are available from GitHub Releases. Native Windows CI checked startup, installation, reinstall and removal. Interactive testing on a separate Windows 10/11 computer is still outstanding.',
-          'Установщик и portable ZIP v3.1.0 доступны на GitHub Releases. Windows CI проверил запуск, установку, повторную установку и удаление. Интерактивная проверка на отдельном компьютере с Windows 10/11 ещё не проводилась.',
+          'The v3.2.0 installer and portable ZIP are available from GitHub Releases. Windows Server 2022 CI checked startup, installation, reinstall and user-data preservation. Interactive testing on a separate Windows 10/11 desktop is still outstanding.',
+          'Установщик и portable ZIP v3.2.0 доступны на GitHub Releases. Windows Server 2022 CI проверил запуск, установку, повторную установку и сохранение пользовательских данных. Интерактивная проверка на отдельном компьютере с Windows 10/11 ещё не проводилась.',
         ),
       },
       {
@@ -536,7 +536,7 @@ export const docs: Doc[] = [
         ),
         link: {
           title: t('Read the HDL examples', 'Смотреть примеры HDL'),
-          url: `${REPO}/tree/v3.1.0/examples/hdl30`,
+          url: `${REPO}/tree/v3.2.0/examples/hdl30`,
         },
       },
     ],
@@ -607,22 +607,22 @@ export const docs: Doc[] = [
       {
         heading: t('Does it run on Windows or macOS?', 'Работает ли на Windows или macOS?'),
         body: t(
-          'v3.1.0 supports Ubuntu 24.04+ from source and provides Windows 10/11 x64 installer and portable packages. Windows CI passed; interactive Windows testing on a separate computer is outstanding. No macOS package is offered.',
-          'v3.1.0 поддерживает Ubuntu 24.04+ из исходников и содержит установщик и portable-пакет для Windows 10/11 x64. Windows CI пройден, но ручная проверка на отдельном компьютере остаётся. Пакета для macOS нет.',
+          'v3.2.0 supports Ubuntu 24.04+ from source and provides Windows 10/11 x64 installer and portable packages. Windows Server 2022 CI passed; interactive Windows 10/11 desktop testing is outstanding. No macOS package is offered.',
+          'v3.2.0 поддерживает Ubuntu 24.04+ из исходников и содержит установщик и portable-пакет для Windows 10/11 x64. Windows Server 2022 CI пройден, ручная проверка на Windows 10/11 desktop ещё нужна. Пакета для macOS нет.',
         ),
       },
       {
         heading: t('Is LogicSpace open source?', 'LogicSpace — open source?'),
         body: t(
-          'v3.1.0 includes the author-accepted LogicSpace Proprietary Source-Available License text, still marked as a draft for legal review. It is not OSI Open Source. Distribution and commercial rights require separate written permission; third-party libraries retain their own licenses. v3.0.0 is unchanged.',
-          'v3.1.0 содержит принятый автором текст LogicSpace Proprietary Source-Available License, всё ещё помеченный как проект для юридической проверки. Это не OSI Open Source. Для распространения и коммерческого использования нужно отдельное письменное разрешение; у сторонних библиотек свои лицензии. v3.0.0 не изменён.',
+          'v3.2.0 includes the LogicSpace Proprietary Source-Available License draft, which has not received legal review. It is not OSI Open Source. Qt/PySide6 licensing and binary-to-source correspondence remain unresolved; third-party components retain their own terms.',
+          'v3.2.0 содержит проект LogicSpace Proprietary Source-Available License без юридической проверки. Это не OSI Open Source. Лицензирование Qt/PySide6 и соответствие бинарных файлов исходникам не подтверждены; сторонние компоненты остаются под собственными условиями.',
         ),
       },
       {
         heading: t('Is there a ready-made package?', 'Есть готовый пакет?'),
         body: t(
-          'v3.1.0 provides a Linux source ZIP and Windows x64 installer and portable ZIP. There is no verified .deb, AppImage or automatic in-place updater.',
-          'v3.1.0 содержит исходный ZIP для Linux и установщик и portable ZIP для Windows x64. Проверенного .deb, AppImage и автоматической замены файлов нет.',
+          'v3.2.0 provides a Linux source ZIP and Windows x64 installer and portable ZIP. There is no verified .deb, AppImage or automatic in-place updater.',
+          'v3.2.0 содержит исходный ZIP для Linux и установщик и portable ZIP для Windows x64. Проверенного .deb, AppImage и автоматической замены файлов нет.',
         ),
       },
     ],

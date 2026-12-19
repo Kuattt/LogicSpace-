@@ -273,7 +273,7 @@ function Footer({ language }: { language: Language }) {
         </div>
       </div>
       <div className="container footer-bottom">
-        <span>LogicSpace 3.1.0</span>
+        <span>LogicSpace 3.2.0</span>
         <span>
           {tr(
             'Source release · Ubuntu/Linux · No tracking on this site',
@@ -334,7 +334,7 @@ function Home({ language }: { language: Language }) {
           <div className="hero-copy">
             <div className="release-pill">
               <span className="release-dot" />{' '}
-              {tr('VERSION 3.1.0 · LINUX + WINDOWS', 'ВЕРСИЯ 3.1.0 · LINUX + WINDOWS')}{' '}
+              {tr('VERSION 3.2.0 · LINUX + WINDOWS', 'ВЕРСИЯ 3.2.0 · LINUX + WINDOWS')}{' '}
               <ChevronRight size={14} />
             </div>
             <h1>
@@ -568,8 +568,8 @@ function Home({ language }: { language: Language }) {
           <h2>{tr('Start with a real circuit.', 'Начните с настоящей схемы.')}</h2>
           <p>
             {tr(
-              'Download the verified 3.1.0 source release, launch it on Ubuntu and open the half-adder example.',
-              'Скачайте проверенный исходный релиз 3.1.0, запустите его на Ubuntu и откройте полусумматор.',
+              'Download the verified 3.2.0 source release, launch it on Ubuntu and open the half-adder example.',
+              'Скачайте проверенный исходный релиз 3.2.0, запустите его на Ubuntu и откройте полусумматор.',
             )}
           </p>
         </div>
@@ -637,7 +637,7 @@ function Features({ language }: { language: Language }) {
   return (
     <>
       <PageHeading
-        eyebrow={tr('Capabilities / 3.1.0', 'Возможности / 3.1.0')}
+        eyebrow={tr('Capabilities / 3.2.0', 'Возможности / 3.2.0')}
         title={tr(
           'A complete digital logic workspace.',
           'Рабочее пространство для цифровой логики.',
@@ -737,11 +737,11 @@ function Download({ language }: { language: Language }) {
   return (
     <>
       <PageHeading
-        eyebrow={tr('Release / 3.1.0', 'Релиз / 3.1.0')}
+        eyebrow={tr('Release / 3.2.0', 'Релиз / 3.2.0')}
         title={tr('Download LogicSpace.', 'Скачать LogicSpace.')}
         lead={tr(
-          'LogicSpace 3.1.0 provides a source ZIP for Ubuntu/Linux and installer and portable packages for Windows 10/11 x64.',
-          'LogicSpace 3.1.0 содержит исходный ZIP для Ubuntu/Linux и установщик и portable-пакет для Windows 10/11 x64.',
+          'LogicSpace 3.2.0 provides a source ZIP for Ubuntu/Linux and installer and portable packages for Windows 10/11 x64.',
+          'LogicSpace 3.2.0 содержит исходный ZIP для Ubuntu/Linux и установщик и portable-пакет для Windows 10/11 x64.',
         )}
       />
       <div className="container download-layout">
@@ -755,13 +755,13 @@ function Download({ language }: { language: Language }) {
                 <span className="muted-kicker">
                   {tr('LATEST PUBLISHED RELEASE', 'ПОСЛЕДНИЙ ОПУБЛИКОВАННЫЙ РЕЛИЗ')}
                 </span>
-                <h2>LogicSpace 3.1.0 · Ubuntu / Linux</h2>
+                <h2>LogicSpace 3.2.0 · Ubuntu / Linux</h2>
               </div>
             </div>
             <p>
               {tr(
-                'Source ZIP · 827,091 bytes · Ubuntu 24.04+ · Python 3.12+',
-                'Исходный ZIP · 827 091 байт · Ubuntu 24.04+ · Python 3.12+',
+                'Source ZIP · 898,962 bytes · Ubuntu 24.04+ · Python 3.12+',
+                'Исходный ZIP · 898 962 байт · Ubuntu 24.04+ · Python 3.12+',
               )}
             </p>
             <div className="download-actions">
@@ -789,7 +789,7 @@ function Download({ language }: { language: Language }) {
               </div>
               <div>
                 <span className="muted-kicker">WINDOWS 10/11 · X64</span>
-                <h2>LogicSpace 3.1.0 · Windows</h2>
+                <h2>LogicSpace 3.2.0 · Windows</h2>
               </div>
             </div>
             <p>
@@ -800,8 +800,8 @@ function Download({ language }: { language: Language }) {
             </p>
             <p>
               {tr(
-                'Installer: 39,568,020 bytes · Portable: 39,390,020 bytes',
-                'Установщик: 39 568 020 байт · Portable: 39 390 020 байт',
+                'Installer: 36,781,778 bytes · Portable: 36,624,091 bytes',
+                'Установщик: 36 781 778 байт · Portable: 36 624 091 байт',
               )}
             </p>
             <div className="download-actions">
@@ -833,18 +833,19 @@ function Download({ language }: { language: Language }) {
               </div>
               <div>
                 <span className="muted-kicker">QT / PYSIDE6</span>
-                <h2>{tr('Library source', 'Исходники библиотек')}</h2>
+                <h2>{tr('Historical Qt source candidate', 'Исторический набор исходников Qt')}</h2>
               </div>
             </div>
             <p>
               {tr(
-                '78,417,257 bytes. Upstream source archives for the Qt/PySide6 libraries shipped in the Windows packages, with replacement instructions in the release documentation.',
-                '78 417 257 байт. Исходные архивы Qt/PySide6 для библиотек в Windows-пакетах и инструкции по их замене в документации релиза.',
+                'The Qt source candidate archive published with v3.1.0 is historical and has not been demonstrated to correspond to the v3.2.0 Windows binaries. The applicable Qt/PySide6 licensing route and source correspondence remain under review.',
+                'Архив-кандидат исходников Qt из v3.1.0 относится к прежнему релизу; его соответствие бинарным файлам Windows v3.2.0 не подтверждено. Лицензионный путь Qt/PySide6 и соответствие исходникам остаются на проверке.',
               )}
             </p>
             <div className="download-actions">
               <ButtonLink to={QT_SOURCES} variant="secondary" external>
-                {tr('Download Qt sources', 'Скачать исходники Qt')} <ArrowDownToLine size={18} />
+                {tr('Download v3.1.0 source candidate', 'Скачать исходники-кандидаты v3.1.0')}{' '}
+                <ArrowDownToLine size={18} />
               </ButtonLink>
             </div>
             <div className="checksum">
@@ -865,7 +866,7 @@ function Download({ language }: { language: Language }) {
             </p>
             <CodeBlock
               language={language}
-              code={'cd LogicSpace-3.1.0\n./install.sh\n./launch.sh'}
+              code={'cd LogicSpace-3.2.0\n./install.sh\n./launch.sh'}
             />
             <p className="small-note">
               {tr(
@@ -941,10 +942,10 @@ function Installation({ language }: { language: Language }) {
       n: '02',
       title: tr('Get the official source', 'Скачайте официальные исходники'),
       text: tr(
-        'Download the v3.1.0 source ZIP from GitHub Releases and extract it to a directory you own.',
-        'Скачайте исходный ZIP версии v3.1.0 с GitHub Releases и распакуйте в свой каталог.',
+        'Download the v3.2.0 source ZIP from GitHub Releases and extract it to a directory you own.',
+        'Скачайте исходный ZIP версии v3.2.0 с GitHub Releases и распакуйте в свой каталог.',
       ),
-      code: 'cd LogicSpace-3.1.0',
+      code: 'cd LogicSpace-3.2.0',
     },
     {
       n: '03',
@@ -1019,11 +1020,11 @@ function DocsIndex({ language }: { language: Language }) {
   return (
     <>
       <PageHeading
-        eyebrow={tr('Documentation / 3.1.0', 'Документация / 3.1.0')}
+        eyebrow={tr('Documentation / 3.2.0', 'Документация / 3.2.0')}
         title={tr('Learn LogicSpace.', 'Изучите LogicSpace.')}
         lead={tr(
-          'Start with a first circuit, then go deeper into buses, CPU, HDL and debugging. These guides follow the published 3.1.0 features.',
-          'Начните с первой схемы, затем изучите шины, CPU, HDL и отладку. Руководства соответствуют опубликованным возможностям 3.1.0.',
+          'Start with a first circuit, then go deeper into buses, CPU, HDL and debugging. These guides describe the features available in 3.2.0.',
+          'Начните с первой схемы, затем изучите шины, CPU, HDL и отладку. Руководства описывают возможности версии 3.2.0.',
         )}
       />
       <div className="container docs-index">
@@ -1102,7 +1103,7 @@ function DocsDetail({ language }: { language: Language }) {
         </nav>
       </aside>
       <article className="docs-article">
-        <SectionEyebrow>{tr('Documentation / 3.1.0', 'Документация / 3.1.0')}</SectionEyebrow>
+        <SectionEyebrow>{tr('Documentation / 3.2.0', 'Документация / 3.2.0')}</SectionEyebrow>
         <h1>{doc.title[language]}</h1>
         <p className="article-lead">{doc.intro[language]}</p>
         <div className="article-rule" />
@@ -1148,14 +1149,12 @@ function Releases({ language }: { language: Language }) {
         eyebrow={tr('Release history', 'История релизов')}
         title={tr('Versions, with provenance.', 'Версии с понятным происхождением.')}
         lead={tr(
-          'Version 3.2.0 is in release preparation and is not published. The latest official downloads remain v3.1.0; v3.0.0 is also available unchanged.',
-          'Версия 3.2.0 готовится к выпуску и ещё не опубликована. Последние официальные загрузки — v3.1.0; v3.0.0 также доступна без изменений.',
+          'LogicSpace 3.2.0 is the latest release. Version 3.1.0 remains available as a historical release; v3.0.0 is also unchanged.',
+          'LogicSpace 3.2.0 — последняя версия. Релиз 3.1.0 доступен как предыдущая версия; v3.0.0 также не изменён.',
         )}
       />
       <div className="container release-page">
-        <p className="muted-kicker">
-          {tr('3.2.0 PREPARATION · NO 3.2.0 DOWNLOADS PUBLISHED', 'ПОДГОТОВКА 3.2.0 · ЗАГРУЗОК 3.2.0 ПОКА НЕТ')}
-        </p>
+        <p className="muted-kicker">{tr('LATEST RELEASE · 3.2.0', 'ПОСЛЕДНИЙ РЕЛИЗ · 3.2.0')}</p>
         <div className="release-card">
           <div className="release-card-head">
             <span className="release-badge">
@@ -1163,7 +1162,7 @@ function Releases({ language }: { language: Language }) {
             </span>
             <span>{tr('Linux + Windows x64', 'Linux + Windows x64')}</span>
           </div>
-          <h2>LogicSpace 3.1.0</h2>
+          <h2>LogicSpace 3.2.0</h2>
           <p>
             {tr(
               'Linux source ZIP and Windows installer/portable packages with the same circuit simulator, CPU/Assembly, checked HDL subset and debugging tools.',
@@ -1217,6 +1216,10 @@ function Releases({ language }: { language: Language }) {
             <External href={`${REPO}/releases/tag/v3.0.0`} className="inline-link">
               {tr('View v3.0.0', 'Открыть v3.0.0')} <ArrowUpRight size={16} />
             </External>
+            <External href={`${REPO}/releases/tag/v3.1.0`} className="inline-link">
+              {tr('View previous v3.1.0 release', 'Открыть предыдущий релиз v3.1.0')}{' '}
+              <ArrowUpRight size={16} />
+            </External>
           </div>
         </div>
       </div>
@@ -1263,8 +1266,8 @@ function About({ language }: { language: Language }) {
             <h2>{tr('Honest by design.', 'Честно о границах.')}</h2>
             <p>
               {tr(
-                '3.1.0 includes Linux source and Windows x64 packages. HDL support is a checked subset. FPGA export prepares files and constraints; it does not synthesize or program hardware. Simulation steps are not physical timing measurements.',
-                '3.1.0 содержит исходники для Linux и Windows-пакеты x64. Поддержка HDL ограничена проверенным подмножеством. FPGA-экспорт готовит файлы и ограничения, но не синтезирует и не программирует плату. Шаги симуляции не являются измерениями физического времени.',
+                '3.2.0 includes Linux source and Windows x64 packages. HDL support is a checked subset. FPGA export prepares files and constraints; it does not synthesize or program hardware. Simulation steps are not physical timing measurements.',
+                '3.2.0 содержит исходники для Linux и Windows-пакеты x64. Поддержка HDL ограничена проверенным подмножеством. FPGA-экспорт готовит файлы и ограничения, но не синтезирует и не программирует плату. Шаги симуляции не являются измерениями физического времени.',
               )}
             </p>
           </section>
@@ -1274,8 +1277,8 @@ function About({ language }: { language: Language }) {
           <h3>{tr('Licensing status', 'Статус лицензии')}</h3>
           <p>
             {tr(
-              'v3.1.0 includes the author-accepted LogicSpace Proprietary Source-Available License text, still marked as a draft for legal review. It is not OSI Open Source. Third-party components retain their own licenses, and v3.0.0 is unchanged.',
-              'v3.1.0 содержит принятый автором текст LogicSpace Proprietary Source-Available License, всё ещё помеченный как проект для юридической проверки. Это не OSI Open Source. Для сторонних компонентов действуют их лицензии, а v3.0.0 не изменён.',
+              'The LogicSpace Proprietary Source-Available License and commercial terms remain drafts for legal review. The project is not OSI Open Source. Qt/PySide6 licensing and binary-to-source correspondence remain unresolved; third-party components retain their own terms.',
+              'LogicSpace Proprietary Source-Available License и коммерческие условия остаются проектами для юридической проверки. Проект не является OSI Open Source. Лицензирование Qt/PySide6 и соответствие бинарных файлов исходникам не разрешены; сторонние компоненты остаются под собственными условиями.',
             )}
           </p>
           <p className="small-note">
@@ -1343,8 +1346,8 @@ function updateMeta(pathname: string, language: Language) {
   const description =
     doc?.intro[language] ??
     t(
-      'Build and simulate digital circuits on Ubuntu and Windows with LogicSpace 3.1.0. Explore the editor, CPU Assembly, HDL subset and debugging tools.',
-      'Собирайте и симулируйте цифровые схемы в Ubuntu и Windows с LogicSpace 3.1.0. Изучите редактор, CPU Assembly, HDL и отладку.',
+      'Build and simulate digital circuits on Ubuntu and Windows with LogicSpace 3.2.0. Explore the editor, CPU Assembly, HDL subset and debugging tools.',
+      'Собирайте и симулируйте цифровые схемы в Ubuntu и Windows с LogicSpace 3.2.0. Изучите редактор, CPU Assembly, HDL и отладку.',
     )[language]
   document.title = `${title} · LogicSpace`
   document.documentElement.lang = language
