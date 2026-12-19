@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { docs, features, searchDocs, SHA256, SOURCE_ZIP, t } from './content'
+import {
+  docs,
+  features,
+  RELEASE,
+  searchDocs,
+  SHA256,
+  SOURCE_ZIP,
+  WINDOWS_PORTABLE,
+  WINDOWS_PORTABLE_SHA256,
+  WINDOWS_SETUP,
+  WINDOWS_SETUP_SHA256,
+  t,
+} from './content'
 import { halfAdder } from './CircuitDemo'
 
 describe('interactive circuit illustration', () => {
@@ -31,11 +43,24 @@ describe('published content', () => {
     expect(searchDocs('not-an-actual-topic', 'en')).toHaveLength(0)
   })
 
-  it('points to the official source asset and its verified digest', () => {
+  it('points to the published 3.2.0 assets and their verified digests', () => {
+    expect(RELEASE).toBe('https://github.com/Kuattt/LogicSpace-/releases/tag/v3.2.0')
     expect(SOURCE_ZIP).toBe(
-      'https://github.com/Kuattt/LogicSpace-/releases/download/v3.1.0/LogicSpace-3.1.0-source.zip',
+      'https://github.com/Kuattt/LogicSpace-/releases/download/v3.2.0/LogicSpace-3.2.0-source.zip',
     )
-    expect(SHA256).toMatch(/^[0-9a-f]{64}$/)
+    expect(WINDOWS_SETUP).toBe(
+      'https://github.com/Kuattt/LogicSpace-/releases/download/v3.2.0/LogicSpace-Setup.exe',
+    )
+    expect(WINDOWS_PORTABLE).toBe(
+      'https://github.com/Kuattt/LogicSpace-/releases/download/v3.2.0/LogicSpace-Windows-x64.zip',
+    )
+    expect(SHA256).toBe('f4e6da864b3e556befb505276968ef73226340e0c57a3f1101968d80d0d70653')
+    expect(WINDOWS_SETUP_SHA256).toBe(
+      '634364591ea02e7aa19bc551cd6526bce676d7479189215df6fa8aeb3e187d2e',
+    )
+    expect(WINDOWS_PORTABLE_SHA256).toBe(
+      'b5274accd81cf97e9e2ac0512ba54399b085108da4338b95b34cabe0fb92db88',
+    )
   })
 
   it('keeps English and Russian copy distinct', () => {
